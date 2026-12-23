@@ -1,0 +1,13 @@
+{
+  "rpg_stats": {
+    "latest": "1.0.0",
+    "changes": [
+      "Initial release for MCreator 2026.3 (NeoForge 1.21.1 generator).",
+      "RPG Statistics workspace tab: statistics, items, reforges, enchantment bonuses, tooltip and combat settings, validation.",
+      "Generated runtime: RpgStatsData, RpgStatsEngine, RpgStatAccumulator, RpgStatFormat, RpgReforges, RpgTooltips, RpgStatsRegistry, RpgStatsEvents.",
+      "Automatic coloured item tooltips, forge/rarity indicators, additive and multiplicative modifiers, persistent player modifiers.",
+      "Combat integration: damage stat, critical hits, defense reduction and health attribute bonus.",
+      "12 procedure blocks in the RPG Statistics toolbox category."
+    ]
+  }
+}

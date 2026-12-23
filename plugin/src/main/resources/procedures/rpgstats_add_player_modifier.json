@@ -1,0 +1,50 @@
+{
+  "args0": [
+    {
+      "type": "input_value",
+      "name": "entity",
+      "check": "Entity"
+    },
+    {
+      "type": "input_value",
+      "name": "stat",
+      "check": "String"
+    },
+    {
+      "type": "input_value",
+      "name": "amount",
+      "check": "Number"
+    },
+    {
+      "type": "input_value",
+      "name": "multiplicative",
+      "check": "Boolean"
+    },
+    {
+      "type": "input_value",
+      "name": "source",
+      "check": "String"
+    }
+  ],
+  "inputsInline": true,
+  "previousStatement": null,
+  "nextStatement": null,
+  "colour": 15,
+  "mcreator": {
+    "toolbox_id": "rpgstats",
+    "toolbox_init": [
+      "<value name=\"entity\"><block type=\"entity_from_deps\"></block></value>",
+      "<value name=\"stat\"><block type=\"text\"><field name=\"TEXT\">damage</field></block></value>",
+      "<value name=\"amount\"><block type=\"math_number\"><field name=\"NUM\">5</field></block></value>",
+      "<value name=\"multiplicative\"><block type=\"logic_boolean\"><field name=\"BOOL\">FALSE</field></block></value>",
+      "<value name=\"source\"><block type=\"text\"><field name=\"TEXT\">ability</field></block></value>"
+    ],
+    "inputs": [
+      "entity",
+      "stat",
+      "amount",
+      "multiplicative",
+      "source"
+    ]
+  }
+}

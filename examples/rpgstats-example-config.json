@@ -1,0 +1,578 @@
+{
+  "schemaVersion": 1,
+  "tooltips": {
+    "showZeroStats": false,
+    "showReforgeLine": true,
+    "showRarityLine": false
+  },
+  "combat": {
+    "enabled": true,
+    "critEnabled": true,
+    "defenseEnabled": true,
+    "healthEnabled": true
+  },
+  "rarities": [
+    {
+      "id": "COMMON",
+      "name": "COMMON",
+      "color": "#FFFFFF",
+      "order": 0
+    },
+    {
+      "id": "UNCOMMON",
+      "name": "UNCOMMON",
+      "color": "#55FF55",
+      "order": 10
+    },
+    {
+      "id": "RARE",
+      "name": "RARE",
+      "color": "#5555FF",
+      "order": 20
+    },
+    {
+      "id": "EPIC",
+      "name": "EPIC",
+      "color": "#AA00AA",
+      "order": 30
+    },
+    {
+      "id": "LEGENDARY",
+      "name": "LEGENDARY",
+      "color": "#FFAA00",
+      "order": 40
+    },
+    {
+      "id": "MYTHIC",
+      "name": "MYTHIC",
+      "color": "#FF55FF",
+      "order": 50
+    },
+    {
+      "id": "DIVINE",
+      "name": "DIVINE",
+      "color": "#55FFFF",
+      "order": 60
+    },
+    {
+      "id": "SPECIAL",
+      "name": "SPECIAL",
+      "color": "#FF5555",
+      "order": 70
+    }
+  ],
+  "categories": [
+    "SWORD",
+    "AXE",
+    "BOW",
+    "CROSSBOW",
+    "TOOL",
+    "ARMOR",
+    "ACCESSORY",
+    "OTHER"
+  ],
+  "stats": [
+    {
+      "id": "damage",
+      "name": "Damage",
+      "symbol": "❁",
+      "color": "#FF5555",
+      "percent": false,
+      "decimals": 0,
+      "order": 10,
+      "description": "Flat damage added to attacks (used by combat integration)."
+    },
+    {
+      "id": "strength",
+      "name": "Strength",
+      "symbol": "❁",
+      "color": "#FF5555",
+      "percent": false,
+      "decimals": 0,
+      "order": 20,
+      "description": "Offensive stat. Available to procedures and custom abilities."
+    },
+    {
+      "id": "crit_chance",
+      "name": "Crit Chance",
+      "symbol": "☣",
+      "color": "#5555FF",
+      "percent": true,
+      "decimals": 0,
+      "order": 30,
+      "description": "Chance in percent to land a critical hit (used by combat integration)."
+    },
+    {
+      "id": "crit_damage",
+      "name": "Crit Damage",
+      "symbol": "☠",
+      "color": "#5555FF",
+      "percent": true,
+      "decimals": 0,
+      "order": 40,
+      "description": "Bonus damage in percent on critical hits (used by combat integration)."
+    },
+    {
+      "id": "defense",
+      "name": "Defense",
+      "symbol": "❈",
+      "color": "#55FF55",
+      "percent": false,
+      "decimals": 0,
+      "order": 50,
+      "description": "Reduces incoming damage using the formula 100 / (100 + defense) (used by combat integration)."
+    },
+    {
+      "id": "health",
+      "name": "Health",
+      "symbol": "❤",
+      "color": "#FF5555",
+      "percent": false,
+      "decimals": 0,
+      "order": 60,
+      "description": "Added to the player maximum health (used by combat integration)."
+    },
+    {
+      "id": "intelligence",
+      "name": "Intelligence",
+      "symbol": "✎",
+      "color": "#55FFFF",
+      "percent": false,
+      "decimals": 0,
+      "order": 70,
+      "description": "Mana related stat. Available to procedures and custom abilities."
+    },
+    {
+      "id": "ferocity",
+      "name": "Ferocity",
+      "symbol": "⫽",
+      "color": "#FF5555",
+      "percent": false,
+      "decimals": 0,
+      "order": 80,
+      "description": "Extra hit stat. Available to procedures and custom abilities."
+    }
+  ],
+  "items": {
+    "minecraft:diamond_sword": {
+      "category": "SWORD",
+      "rarity": "LEGENDARY",
+      "stats": {
+        "damage": 120.0,
+        "strength": 50.0,
+        "crit_chance": 10.0,
+        "crit_damage": 35.0
+      },
+      "defaultReforge": "sharp"
+    },
+    "minecraft:diamond_helmet": {
+      "category": "ARMOR",
+      "rarity": "EPIC",
+      "stats": {
+        "defense": 25.0,
+        "health": 40.0,
+        "intelligence": 10.0
+      }
+    },
+    "minecraft:diamond_pickaxe": {
+      "category": "TOOL",
+      "rarity": "RARE",
+      "stats": {
+        "strength": 15.0,
+        "ferocity": 5.0
+      }
+    },
+    "minecraft:golden_apple": {
+      "category": "ACCESSORY",
+      "rarity": "RARE",
+      "stats": {
+        "crit_chance": 5.0,
+        "crit_damage": 10.0,
+        "intelligence": 15.0
+      }
+    }
+  },
+  "reforges": [
+    {
+      "id": "sharp",
+      "name": "Sharp",
+      "color": "#FFFFFF",
+      "description": "Example sword reforge with rarity scaling.",
+      "categories": [
+        "SWORD"
+      ],
+      "items": [],
+      "bonuses": [
+        {
+          "stat": "damage",
+          "value": 8.0,
+          "type": "ADDITIVE"
+        }
+      ],
+      "rarityBonuses": {
+        "COMMON": [
+          {
+            "stat": "damage",
+            "value": 2.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "UNCOMMON": [
+          {
+            "stat": "damage",
+            "value": 4.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "RARE": [
+          {
+            "stat": "damage",
+            "value": 7.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "EPIC": [
+          {
+            "stat": "damage",
+            "value": 10.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "LEGENDARY": [
+          {
+            "stat": "damage",
+            "value": 15.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "MYTHIC": [
+          {
+            "stat": "damage",
+            "value": 20.0,
+            "type": "ADDITIVE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fierce",
+      "name": "Fierce",
+      "color": "#FF5555",
+      "description": "Example crit focused sword reforge.",
+      "categories": [
+        "SWORD"
+      ],
+      "items": [],
+      "bonuses": [
+        {
+          "stat": "strength",
+          "value": 6.0,
+          "type": "ADDITIVE"
+        },
+        {
+          "stat": "crit_chance",
+          "value": 2.0,
+          "type": "ADDITIVE"
+        },
+        {
+          "stat": "crit_damage",
+          "value": 5.0,
+          "type": "ADDITIVE"
+        }
+      ],
+      "rarityBonuses": {
+        "COMMON": [
+          {
+            "stat": "strength",
+            "value": 2.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "UNCOMMON": [
+          {
+            "stat": "strength",
+            "value": 4.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "RARE": [
+          {
+            "stat": "strength",
+            "value": 6.0,
+            "type": "ADDITIVE"
+          },
+          {
+            "stat": "crit_chance",
+            "value": 1.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "EPIC": [
+          {
+            "stat": "strength",
+            "value": 9.0,
+            "type": "ADDITIVE"
+          },
+          {
+            "stat": "crit_damage",
+            "value": 5.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "LEGENDARY": [
+          {
+            "stat": "strength",
+            "value": 12.0,
+            "type": "ADDITIVE"
+          },
+          {
+            "stat": "crit_damage",
+            "value": 10.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "MYTHIC": [
+          {
+            "stat": "strength",
+            "value": 12.0,
+            "type": "ADDITIVE"
+          },
+          {
+            "stat": "crit_chance",
+            "value": 4.0,
+            "type": "ADDITIVE"
+          },
+          {
+            "stat": "crit_damage",
+            "value": 5.0,
+            "type": "MULTIPLICATIVE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "heavy",
+      "name": "Heavy",
+      "color": "#55FF55",
+      "description": "Example armor reforge with defensive bonuses.",
+      "categories": [
+        "ARMOR"
+      ],
+      "items": [],
+      "bonuses": [
+        {
+          "stat": "defense",
+          "value": 10.0,
+          "type": "ADDITIVE"
+        },
+        {
+          "stat": "health",
+          "value": 5.0,
+          "type": "ADDITIVE"
+        }
+      ],
+      "rarityBonuses": {
+        "COMMON": [
+          {
+            "stat": "defense",
+            "value": 3.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "UNCOMMON": [
+          {
+            "stat": "defense",
+            "value": 6.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "RARE": [
+          {
+            "stat": "defense",
+            "value": 10.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "EPIC": [
+          {
+            "stat": "defense",
+            "value": 15.0,
+            "type": "ADDITIVE"
+          },
+          {
+            "stat": "health",
+            "value": 5.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "LEGENDARY": [
+          {
+            "stat": "defense",
+            "value": 20.0,
+            "type": "ADDITIVE"
+          },
+          {
+            "stat": "health",
+            "value": 10.0,
+            "type": "ADDITIVE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "wise",
+      "name": "Wise",
+      "color": "#55FFFF",
+      "description": "Example armor reforge for intelligence.",
+      "categories": [
+        "ARMOR"
+      ],
+      "items": [],
+      "bonuses": [
+        {
+          "stat": "intelligence",
+          "value": 20.0,
+          "type": "ADDITIVE"
+        }
+      ],
+      "rarityBonuses": {
+        "COMMON": [
+          {
+            "stat": "intelligence",
+            "value": 5.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "UNCOMMON": [
+          {
+            "stat": "intelligence",
+            "value": 10.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "RARE": [
+          {
+            "stat": "intelligence",
+            "value": 15.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "EPIC": [
+          {
+            "stat": "intelligence",
+            "value": 25.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "LEGENDARY": [
+          {
+            "stat": "intelligence",
+            "value": 35.0,
+            "type": "ADDITIVE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rapid",
+      "name": "Rapid",
+      "color": "#FFAA00",
+      "description": "Example bow reforge.",
+      "categories": [
+        "BOW",
+        "CROSSBOW"
+      ],
+      "items": [],
+      "bonuses": [
+        {
+          "stat": "damage",
+          "value": 6.0,
+          "type": "ADDITIVE"
+        },
+        {
+          "stat": "crit_damage",
+          "value": 10.0,
+          "type": "ADDITIVE"
+        }
+      ],
+      "rarityBonuses": {
+        "COMMON": [
+          {
+            "stat": "damage",
+            "value": 2.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "UNCOMMON": [
+          {
+            "stat": "damage",
+            "value": 4.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "RARE": [
+          {
+            "stat": "damage",
+            "value": 6.0,
+            "type": "ADDITIVE"
+          },
+          {
+            "stat": "crit_damage",
+            "value": 5.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "EPIC": [
+          {
+            "stat": "damage",
+            "value": 9.0,
+            "type": "ADDITIVE"
+          },
+          {
+            "stat": "crit_damage",
+            "value": 10.0,
+            "type": "ADDITIVE"
+          }
+        ],
+        "LEGENDARY": [
+          {
+            "stat": "damage",
+            "value": 12.0,
+            "type": "ADDITIVE"
+          },
+          {
+            "stat": "crit_damage",
+            "value": 15.0,
+            "type": "ADDITIVE"
+          }
+        ]
+      }
+    }
+  ],
+  "enchantmentBonuses": [
+    {
+      "enchantment": "minecraft:sharpness",
+      "stat": "damage",
+      "value": 5.0,
+      "type": "ADDITIVE"
+    },
+    {
+      "enchantment": "minecraft:power",
+      "stat": "damage",
+      "value": 4.0,
+      "type": "ADDITIVE"
+    },
+    {
+      "enchantment": "minecraft:protection",
+      "stat": "defense",
+      "value": 4.0,
+      "type": "ADDITIVE"
+    },
+    {
+      "enchantment": "minecraft:density",
+      "stat": "damage",
+      "value": 3.0,
+      "type": "ADDITIVE"
+    }
+  ]
+}

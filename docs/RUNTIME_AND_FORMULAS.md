@@ -1,0 +1,144 @@
+# Generated runtime, formulas and combat
+
+## Generated files
+
+When MCreator builds a NeoForge 1.21.1 workspace, the plugin's `neoforge-1.21.1/generator.yaml` adds eight base templates. They generate into `<package>/rpgstats/` of the mod:
+
+| File | Purpose |
+| --- | --- |
+| `RpgStatsData.java` | Generated from the workspace configuration: stats, rarities, categories, items, reforges, enchantment bonuses, tooltip and combat toggles, plus the `MODID` constant. Rewritten on every build; do not edit manually. |
+| `RpgStatAccumulator.java` | Pure Java accumulation engine: `addBase`, `addAdditive`, `addMultiplicative`, `getBase`, `getAdditiveTotal`, `getMultiplier`, `getFinal`, `snapshotFinal`, `merge`. |
+| `RpgStatFormat.java` | Pure Java number/stat formatting (0-3 decimals, HALF_UP rounding, percent sign). |
+| `RpgStatsEngine.java` | Item and player stat calculation, item IDs, active reforge and upgrade lookup, player modifier add/remove/clear. |
+| `RpgReforges.java` | Reforge applicability, apply/remove/get ID/get name, upgrades add/clear. |
+| `RpgTooltips.java` | Builds coloured tooltip lines for an item stack. |
+| `RpgStatsRegistry.java` | Registers the `player_modifiers` data attachment via `RegisterEvent`. |
+| `RpgStatsEvents.java` | NeoForge event handlers: `ItemTooltipEvent`, `PlayerTickEvent.Post` (health attribute), `LivingIncomingDamageEvent` (combat). |
+
+`RpgStatsData.java` content is substituted by the plugin's `ModifyTemplateResultEvent` listener from `<workspace>/rpgstats/config.json`. The bundled template `neoforge-1.21.1/templates/rpgstats/rpgstats_data.java.ftl` contains a compilable empty fallback data class that is used only if the plugin listener cannot read the configuration.
+
+Because the files are base templates, they are regenerated on every workspace build and are tracked by MCreator as generated files for the `neoforge-1.21.1` generator only.
+
+## Package and imports
+
+Every generated runtime file starts with `package <package>.rpgstats;`, where `<package>` is the mod's package from the workspace settings (for example `com.example.testmod`). The runtime uses only Minecraft/NeoForge classes and Java standard library classes; no external libraries are needed.
+
+## Item calculation
+
+`RpgStatsEngine.getItemAccumulator(ItemStack)` computes, for each stat:
+
+1. **Base**: `items.<item id>.stats`.
+2. **Reforge**: the active reforge (explicit tag or default reforge) contributes its `bonuses` and its `rarityBonuses[item rarity]`.
+3. **Upgrades**: entries from the stack's `rpgstats_upgrades` tag (`additive` values added flat, `multiplicative` values divided by 100).
+4. **Enchantments**: every matching `enchantmentBonuses` entry adds `value * level` (divided by 100 for multiplicative).
+
+Items without a definition in `items` yield an empty accumulator (`0` for every stat).
+
+## Tooltip format
+
+`RpgTooltips.buildLines(ItemStack)` builds the extra tooltip lines for items with a definition:
+
+1. If `SHOW_REFORGE_LINE` is true and the item has an active reforge: `✦ <Reforge Name>`, bold, in the reforge colour.
+2. For each stat in tooltip order (sorted by `order`, then configuration order): `<symbol> <Name>: <value>[%]` in the stat colour, not bold, not italic. Values with `< 1e-9` absolute value are skipped unless `SHOW_ZERO_STATS` is true. `percent` stats get a `%` suffix; `decimals` controls digits after the decimal point (0-3).
+3. If `SHOW_RARITY_LINE` is true: the rarity display name, bold, in the rarity colour.
+
+All lines are literal `Component.literal(...)` values with explicit RGB colours and `italic=false`. No language keys are needed, so tooltips are identical on clients without the mod's language files and change immediately when the stack's reforge/upgrades change. `RpgStatsEvents.onItemTooltip` appends these lines to `ItemTooltipEvent`.
+
+Example built lines from the server verification (diamond sword, Fierce reforge, Sharpness I, additive and multiplicative upgrades):
+
+```text
+✦ Fierce
+❁ Damage: 149
+❁ Strength: 68
+☣ Crit Chance: 12%
+☠ Crit Damage: 50%
+```
+
+## Combat integration
+
+All combat behavior is controlled by the `combat` settings in `config.json` (and the **Settings and validation** tab):
+
+```json
+"combat": { "enabled": true, "critEnabled": true, "defenseEnabled": true, "healthEnabled": true }
+```
+
+When `enabled` is false, the combat handlers and the health attribute modifier do nothing.
+
+### Incoming damage (`RpgStatsEvents.onIncomingDamage`)
+
+On `LivingIncomingDamageEvent` with a positive, finite amount:
+
+1. **Attacker damage stat**: if the damage source entity is a player different from the target, the attacker's combined `damage` stat is added to the amount: `amount += damage`.
+2. **Critical hit** (when `critEnabled`): if the attacker's combined `crit_chance` is greater than 0 and `random * 100 < min(crit_chance, 100)`, the amount is multiplied by `1 + max(0, crit_damage) / 100`. The critical damage stat is the bonus beyond the normal hit (a `50%` crit damage stat multiplies by `1.5`).
+3. **Defense** (when `defenseEnabled`): if the target is a player with `defense > 0`, the amount is multiplied by `100 / (100 + defense)`. For example, 100 incoming damage with 25 defense becomes `100 * 100 / 125 = 80`.
+4. The new amount is written back only when it is finite and `>= 0`. Zero or non-positive damage events are ignored and stay unchanged.
+
+Verified examples from the server test (diamond sword with Sharp default reforge = 143 damage, crit damage 35):
+
+- Normal hit on 100 base damage: `100 + 143 = 243`.
+- Critical hit: `243 * 1.35 = 328.05`.
+- Player target with 25 defense taking 100: `80`.
+- Target with no defense taking 10: `10`.
+
+### Health stat (`RpgStatsEvents.onPlayerTick` / `updateHealthModifier`)
+
+When `enabled` and `healthEnabled` are true, the server updates the player's `Attributes.MAX_HEALTH` every 20 ticks with a transient additive modifier with ID `<modid>:rpg_health` (for example `testmod:rpg_health`). The modifier amount is the player's combined `health` stat, clamped to at least `-19` so maximum health never drops below 1 (vanilla base health is 20). When the health stat is 0 the modifier is removed. Current health is clamped to the new maximum when needed.
+
+Verified examples: helmet with Heavy reforge gives health 50 -> max health attribute `20 + 50 = 70`; adding a persistent health modifier of 15 gives `75`; removing the player modifiers drops it to `20 + 40 = 60`.
+
+## Java API for generated mods and plugins
+
+All classes are in `<package>.rpgstats` (for example `com.example.testmod.rpgstats`). Useful entry points:
+
+| Method | Returns | Description |
+| --- | --- | --- |
+| `RpgStatsEngine.getPlayerStat(Player, String statId)` | `double` | Combined final value of one stat for a player. |
+| `RpgStatsEngine.getPlayerAccumulator(Player)` | `RpgStatAccumulator` | All combined stats of a player; `snapshotFinal()` returns a map. |
+| `RpgStatsEngine.getItemStat(ItemStack, String statId)` | `double` | Final value of one stat on an item stack. |
+| `RpgStatsEngine.getItemBaseStat(ItemStack, String statId)` | `double` | Base value of one stat on an item stack. |
+| `RpgStatsEngine.getItemAccumulator(ItemStack)` | `RpgStatAccumulator` | All final item stats. |
+| `RpgStatsEngine.addPlayerModifier(Player, String statId, double amount, boolean multiplicative, String source)` | `boolean` | Adds a persistent player modifier; rejects unknown stats, non-finite values, multiplicative `<= -100`. |
+| `RpgStatsEngine.removePlayerModifiers(Player, String source)` | `int` | Removes all modifiers of a source; returns the count. |
+| `RpgStatsEngine.clearPlayerModifiers(Player)` | `int` | Removes all persistent modifiers of a player. |
+| `RpgReforges.canApplyReforge(ItemStack, String reforgeId)` | `boolean` | Existence and applicability check. |
+| `RpgReforges.applyReforge(ItemStack, String reforgeId)` | `boolean` | Applies a reforge; false when not applicable. |
+| `RpgReforges.removeReforge(ItemStack)` | `boolean` | Removes the reforge with an explicit none marker. |
+| `RpgReforges.getReforgeId(ItemStack)` / `getReforgeName(ItemStack)` | `String` | Active reforge ID or display name; empty when none. |
+| `RpgReforges.addUpgrade(ItemStack, String statId, double amount, boolean multiplicative)` | `boolean` | Adds an upgrade modifier to the stack. |
+| `RpgReforges.clearUpgrades(ItemStack)` | `boolean` | Removes all upgrades from the stack. |
+| `RpgTooltips.buildLines(ItemStack)` | `List<Component>` | Tooltip lines of an item stack. |
+| `RpgStatsData.STATS`, `STAT_ORDER`, `ITEMS`, `REFORGES`, `RARITIES`, `CATEGORIES`, `ENCHANTMENT_BONUSES` | maps/lists | Generated configuration data. |
+| `RpgStatFormat.buildStatLine(RpgStatsData.RpgStat, double)` | `String` | Formats a stat line, e.g. `❁ Damage: 129`. |
+
+Example custom procedure Java code (or a custom mod class):
+
+```java
+import com.example.testmod.rpgstats.RpgStatsEngine;
+import com.example.testmod.rpgstats.RpgReforges;
+import net.minecraft.world.item.ItemStack;
+
+double strength = RpgStatsEngine.getPlayerStat(player, "strength");
+if (RpgReforges.canApplyReforge(stack, "fierce")) {
+    RpgReforges.applyReforge(stack, "fierce");
+}
+```
+
+## Event registration
+
+`RpgStatsRegistry` is annotated with `@EventBusSubscriber(modid = RpgStatsData.MODID)` and registers the attachment type on `RegisterEvent`:
+
+```java
+(event) -> event.register(RpgStatsRegistry.PLAYER_MODIFIERS, builder -> builder
+        .serialize((Supplier<CompoundTag>) CompoundTag::new, (tag, tag2) -> tag2.merge(tag))
+        .copyOnDeath());
+```
+
+`RpgStatsEvents` is also annotated with `@EventBusSubscriber(modid = RpgStatsData.MODID)` and has static `@SubscribeEvent` methods for `ItemTooltipEvent`, `PlayerTickEvent.Post` and `LivingIncomingDamageEvent`. No changes to the generated mod constructor are required: the classes register themselves via the annotation and `RpgStatsData.MODID`.
+
+## Data stored on items and players
+
+| Location | Tag / key | Content |
+| --- | --- | --- |
+| Item stack `minecraft:custom_data` | `rpgstats_reforge` (string) | Reforge ID, or `""` for explicit none. |
+| Item stack `minecraft:custom_data` | `rpgstats_upgrades` (compound) | `additive`: stat -> sum; `multiplicative`: stat -> sum of percentage points. |
+| Player attachment `<modid>:player_modifiers` | `modifiers` (list of compounds) | Each entry: `stat` (string), `value` (double), `multiplicative` (boolean), `source` (string). |

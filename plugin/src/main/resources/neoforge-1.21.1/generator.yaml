@@ -1,0 +1,19 @@
+# RPG Statistics generator extension for the NeoForge 1.21.1 generator (MCreator 2026.3).
+# Adds the runtime classes of the RPG statistics engine and the generated RpgStatsData class as base templates.
+base_templates:
+  - template: rpgstats/rpgstats_data.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/rpgstats/RpgStatsData.java"
+  - template: rpgstats/RpgStatAccumulator.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/rpgstats/RpgStatAccumulator.java"
+  - template: rpgstats/RpgStatFormat.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/rpgstats/RpgStatFormat.java"
+  - template: rpgstats/RpgStatsRegistry.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/rpgstats/RpgStatsRegistry.java"
+  - template: rpgstats/RpgStatsEngine.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/rpgstats/RpgStatsEngine.java"
+  - template: rpgstats/RpgReforges.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/rpgstats/RpgReforges.java"
+  - template: rpgstats/RpgTooltips.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/rpgstats/RpgTooltips.java"
+  - template: rpgstats/RpgStatsEvents.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/rpgstats/RpgStatsEvents.java"

@@ -1,0 +1,29 @@
+{
+  "args0": [
+    {
+      "type": "input_value",
+      "name": "entity",
+      "check": "Entity"
+    },
+    {
+      "type": "input_value",
+      "name": "source",
+      "check": "String"
+    }
+  ],
+  "inputsInline": true,
+  "previousStatement": null,
+  "nextStatement": null,
+  "colour": 15,
+  "mcreator": {
+    "toolbox_id": "rpgstats",
+    "toolbox_init": [
+      "<value name=\"entity\"><block type=\"entity_from_deps\"></block></value>",
+      "<value name=\"source\"><block type=\"text\"><field name=\"TEXT\">ability</field></block></value>"
+    ],
+    "inputs": [
+      "entity",
+      "source"
+    ]
+  }
+}

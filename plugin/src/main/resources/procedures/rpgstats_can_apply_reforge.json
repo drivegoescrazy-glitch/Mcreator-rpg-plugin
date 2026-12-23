@@ -1,0 +1,28 @@
+{
+  "args0": [
+    {
+      "type": "input_value",
+      "name": "item",
+      "check": "MCItem"
+    },
+    {
+      "type": "input_value",
+      "name": "reforge",
+      "check": "String"
+    }
+  ],
+  "inputsInline": true,
+  "output": "Boolean",
+  "colour": 15,
+  "mcreator": {
+    "toolbox_id": "rpgstats",
+    "toolbox_init": [
+      "<value name=\"item\"><block type=\"itemstack_to_mcitem\"></block></value>",
+      "<value name=\"reforge\"><block type=\"text\"><field name=\"TEXT\">sharp</field></block></value>"
+    ],
+    "inputs": [
+      "item",
+      "reforge"
+    ]
+  }
+}

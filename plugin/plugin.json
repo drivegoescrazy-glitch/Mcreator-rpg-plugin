@@ -1,0 +1,17 @@
+{
+  "id": "rpg_stats",
+  "supportedversions": [
+    2026003,
+    202600399999
+  ],
+  "weight": 0,
+  "javaplugin": "net.mcreator.rpgstats.RpgStatsPlugin",
+  "info": {
+    "name": "Hypixel SkyBlock RPG Statistics System",
+    "version": "1.0.0",
+    "description": "Adds a Hypixel SkyBlock style RPG statistics system to MCreator: statistics editor, item stats, automatic tooltips, reforges, modifiers, player stats and procedure blocks.",
+    "author": "drivegoescrazy-glitch",
+    "credits": "Built with the official MCreator 2026.3 plugin API.",
+    "updateJSONURL": "https://raw.githubusercontent.com/drivegoescrazy-glitch/Mcreator-rpg-plugin/main/update.json"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "args0": [
+    {
+      "type": "input_value",
+      "name": "entity",
+      "check": "Entity"
+    },
+    {
+      "type": "input_value",
+      "name": "stat",
+      "check": "String"
+    }
+  ],
+  "inputsInline": true,
+  "output": "Number",
+  "colour": 15,
+  "mcreator": {
+    "toolbox_id": "rpgstats",
+    "toolbox_init": [
+      "<value name=\"entity\"><block type=\"entity_from_deps\"></block></value>",
+      "<value name=\"stat\"><block type=\"text\"><field name=\"TEXT\">damage</field></block></value>"
+    ],
+    "inputs": [
+      "entity",
+      "stat"
+    ]
+  }
+}

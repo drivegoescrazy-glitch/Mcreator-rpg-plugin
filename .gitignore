@@ -1,0 +1,13 @@
+# Build output of tools/build_plugin.sh (the packaged plugin in dist/ is kept)
+build/
+
+# IDE and OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs and local test run folders
+*.log
+run/
