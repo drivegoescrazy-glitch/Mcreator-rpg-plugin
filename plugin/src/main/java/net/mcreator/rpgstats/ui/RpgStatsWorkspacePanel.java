@@ -4,6 +4,10 @@ import net.mcreator.rpgstats.config.RpgConfig;
 import net.mcreator.rpgstats.config.RpgConfigStore;
 import net.mcreator.rpgstats.config.RpgConfigValidator;
 import net.mcreator.rpgstats.config.RpgDefaults;
+import net.mcreator.rpgstats.design.DesignApplier;
+import net.mcreator.rpgstats.design.McItemCreator;
+import net.mcreator.rpgstats.design.WeaponDesign;
+import net.mcreator.ui.MCreator;
 import net.mcreator.ui.workspace.AbstractMainWorkspacePanel;
 import net.mcreator.ui.workspace.AbstractWorkspacePanel;
 import net.mcreator.workspace.Workspace;
@@ -14,6 +18,9 @@ import javax.swing.*;
 import java.awt.*;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -32,6 +39,7 @@ public final class RpgStatsWorkspacePanel extends AbstractWorkspacePanel {
 	private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
 
 	private final Workspace workspace;
+	private final MCreator mcreator;
 	private final File workspaceFolder;
 	private final StatsTab statsTab;
 	private final ItemsTab itemsTab;
@@ -50,6 +58,7 @@ public final class RpgStatsWorkspacePanel extends AbstractWorkspacePanel {
 
 	public RpgStatsWorkspacePanel(AbstractMainWorkspacePanel workspacePanel) {
 		super(workspacePanel);
+		this.mcreator = workspacePanel.getMCreator();
 		this.workspace = workspacePanel.getMCreator().getWorkspace();
 		this.workspaceFolder = workspace.getFolderManager().getWorkspaceFolder();
 
@@ -382,6 +391,114 @@ public final class RpgStatsWorkspacePanel extends AbstractWorkspacePanel {
 		} else {
 			setStatus("Reloaded rpgstats/config.json", Ui.altForeground());
 		}
+	}
+
+	// ---------------------------------------------------------------------------------------------------------------
+	// Weapon designer import
+	// ---------------------------------------------------------------------------------------------------------------
+
+	/**
+	 * Imports a weapon design from the HTML weapon designer: adds the statistics, rarities and item definitions to the
+	 * workspace configuration and creates the MCreator item elements, so the weapons show up in the MCreator item
+	 * list and in the built mod.
+	 */
+	public void importDesign(WeaponDesign design) {
+		List<String> problems = commitAll();
+		if (!problems.isEmpty()) {
+			tabs.setSelectedComponent(settingsTab);
+			Ui.error(this, "Design not imported",
+					"The configuration has validation problems. Fix them first:\n\n" + bullets(problems));
+			return;
+		}
+
+		String modid = workspace.getWorkspaceSettings() == null ? "mod" : workspace.getWorkspaceSettings().getModID();
+		DesignApplier.Result result = DesignApplier.apply(config, design, modid);
+		refreshAll();
+		if (!result.items.isEmpty() && !saveNow(false, false)) {
+			Ui.error(this, "Design not imported",
+					"The configuration could not be saved. See the Settings and validation tab for details.");
+			return;
+		}
+
+		List<String> createdElements = new ArrayList<>();
+		List<String> notes = new ArrayList<>(result.warnings);
+		notes.addAll(result.errors);
+		int createRequested = 0;
+		for (DesignApplier.ImportedItem item : result.items) {
+			if (!item.design().createItem)
+				continue;
+			createRequested++;
+			try {
+				McItemCreator.Created created = McItemCreator.create(mcreator, workspace, item);
+				if (!created.textureName().isEmpty()) {
+					createdElements.add(created.elementName() + " (" + created.itemId() + ")");
+					if (created.generated() && created.note() != null && !created.note().isEmpty())
+						notes.add(created.note());
+				} else if (created.note() != null && !created.note().isEmpty()) {
+					notes.add(created.note());
+				}
+				if (!created.generated() && created.note() != null && !created.note().isEmpty()
+						&& created.textureName().isEmpty())
+					notes.add(created.note());
+			} catch (Throwable t) {
+				LOG.error("Failed to create the MCreator item for {}", item.itemId(), t);
+				String message = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
+				notes.add("The MCreator item for " + item.itemId() + " was not created: " + message);
+			}
+		}
+
+		refreshWorkspaceItems();
+		refreshAll();
+		try {
+			if (mcreator != null)
+				mcreator.reloadWorkspaceTabContents();
+		} catch (Throwable t) {
+			LOG.warn("The workspace tab could not be reloaded after the import", t);
+		}
+
+		StringBuilder message = new StringBuilder();
+		if (result.items.isEmpty()) {
+			message.append("No weapon was imported from the design file.");
+		} else {
+			message.append("Imported ").append(result.items.size()).append(" weapon(s) into rpgstats/config.json:");
+			List<String> ids = new ArrayList<>();
+			for (DesignApplier.ImportedItem item : result.items)
+				ids.add(item.itemId());
+			message.append("\n- ").append(String.join("\n- ", ids));
+		}
+		if (!result.addedStats.isEmpty())
+			message.append("\n\nNew statistics: ").append(String.join(", ", result.addedStats));
+		if (!result.addedRarities.isEmpty())
+			message.append("\nNew rarities: ").append(String.join(", ", result.addedRarities));
+		if (!result.addedCategories.isEmpty())
+			message.append("\nNew categories: ").append(String.join(", ", result.addedCategories));
+		if (!createdElements.isEmpty())
+			message.append("\n\nMCreator items created: ").append(String.join(", ", createdElements))
+					.append("\nThey are listed in the MCreator item list and in the build output.");
+		else if (createRequested > 0)
+			message.append("\n\nNo new MCreator item was created (see notes).");
+		if (!notes.isEmpty())
+			message.append("\n\nNotes:\n- ").append(String.join("\n- ", notes));
+		setStatus("Imported weapon design: " + result.items.size() + " weapon(s), " + createdElements.size()
+				+ " MCreator item(s) created", Ui.altForeground());
+		if (result.errors.isEmpty() && notes.isEmpty())
+			Ui.info(this, "Weapon design imported", message.toString());
+		else
+			Ui.warning(this, "Weapon design imported", message.toString());
+	}
+
+	/** Saves the HTML weapon designer page bundled with the plugin into the workspace folder. */
+	public File exportDesignerHtml() throws IOException {
+		File folder = new File(workspaceFolder, RpgConfigStore.CONFIG_FOLDER);
+		if (!folder.isDirectory() && !folder.mkdirs() && !folder.isDirectory())
+			throw new IOException("Could not create folder " + folder);
+		File target = new File(folder, "weapon-designer.html");
+		try (InputStream in = RpgStatsWorkspacePanel.class.getResourceAsStream("/designer/weapon-designer.html")) {
+			if (in == null)
+				throw new IOException("The weapon designer page is missing from the plugin archive.");
+			Files.copy(in, target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+		}
+		return target;
 	}
 
 	void resetToDefaults() {

@@ -16,8 +16,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -140,18 +142,62 @@ public final class RpgRuntimeTest {
 		List<String> texts = new ArrayList<>();
 		for (Component component : lines)
 			texts.add(component.getString());
-		check(lines.size() == 5, "5 tooltip lines: " + texts);
+		check(lines.size() == 6, "6 tooltip lines (reforge, 4 stats, rarity): " + texts);
 		check(texts.get(0).equals("\u2726 Fierce"), "reforge line first: " + texts.get(0));
 		check(Boolean.TRUE.equals(lines.get(0).getStyle().isBold()), "reforge line bold");
 		check(texts.get(1).equals("\u2741 Damage: 149"), "damage line rounded: " + texts.get(1));
 		check(texts.get(2).equals("\u2741 Strength: 68"), "strength line: " + texts.get(2));
 		check(texts.get(3).equals("\u2623 Crit Chance: 12%"), "crit chance percent line: " + texts.get(3));
 		check(texts.get(4).equals("\u2620 Crit Damage: 50%"), "crit damage percent line: " + texts.get(4));
+		check(texts.get(5).equals("LEGENDARY"), "rarity line last: " + texts.get(5));
+		check(Boolean.TRUE.equals(lines.get(5).getStyle().isBold()), "rarity line bold");
+		check(lines.get(5).getStyle().getColor() != null && lines.get(5).getStyle().getColor().getValue() == 0xFFAA00,
+				"rarity line colour #FFAA00");
 		check(lines.get(1).getStyle().getColor() != null && lines.get(1).getStyle().getColor().getValue() == 0xFF5555,
 				"damage line colour #FF5555");
 		check(lines.get(3).getStyle().getColor() != null && lines.get(3).getStyle().getColor().getValue() == 0x5555FF,
 				"crit chance line colour #5555FF");
 		check(Boolean.FALSE.equals(lines.get(1).getStyle().isItalic()), "stat lines not italic");
+
+		// 5b) full item tooltip through the ItemTooltipEvent: stats at the top, vanilla attribute lines hidden,
+		// rarity at the bottom
+		FakePlayer tooltipPlayer = FakePlayerFactory.getMinecraft(level);
+		List<Component> tooltip = sword.getTooltipLines(Item.TooltipContext.of(level), tooltipPlayer,
+				TooltipFlag.NORMAL);
+		List<String> tooltipTexts = new ArrayList<>();
+		for (Component component : tooltip)
+			tooltipTexts.add(component.getString());
+		check(tooltipTexts.size() == 8, "full tooltip has 8 lines: " + tooltipTexts);
+		check(tooltipTexts.get(0).equals("Diamond Sword"), "item name first: " + tooltipTexts.get(0));
+		check(tooltipTexts.get(1).equals("\u2726 Fierce"), "reforge line below the item name: " + tooltipTexts.get(1));
+		check(tooltipTexts.get(2).equals("\u2741 Damage: 149"), "stats at the top: " + tooltipTexts.get(2));
+		check(tooltipTexts.get(3).equals("\u2741 Strength: 68"), "strength line below the name: " + tooltipTexts.get(3));
+		check(tooltipTexts.get(4).equals("\u2623 Crit Chance: 12%"), "crit chance line at the top: " + tooltipTexts.get(4));
+		check(tooltipTexts.get(5).equals("\u2620 Crit Damage: 50%"), "crit damage line at the top: " + tooltipTexts.get(5));
+		check(tooltipTexts.get(6).equals("Sharpness I"), "enchantment line kept between stats and rarity: " + tooltipTexts.get(6));
+		check(tooltipTexts.get(7).equals("LEGENDARY"), "rarity line at the bottom: " + tooltipTexts.get(7));
+		boolean hasAttributeLine = false;
+		for (String text : tooltipTexts) {
+			if (text.contains("When in Main Hand") || text.contains("When in Off Hand")
+					|| text.contains("Attack Damage") || text.contains("Attack Speed"))
+				hasAttributeLine = true;
+		}
+		check(!hasAttributeLine, "vanilla attribute lines hidden: " + tooltipTexts);
+		// the original stack keeps its attribute modifiers component
+		check(sword.get(DataComponents.ATTRIBUTE_MODIFIERS) != null
+				&& sword.get(DataComponents.ATTRIBUTE_MODIFIERS).showInTooltip(),
+				"original item stack keeps visible attribute modifiers");
+		// an item without RPG statistics keeps the normal tooltip with the attribute lines
+		List<Component> plainTooltip = new ItemStack(Items.IRON_SWORD).getTooltipLines(Item.TooltipContext.of(level),
+				tooltipPlayer, TooltipFlag.NORMAL);
+		List<String> plainTexts = new ArrayList<>();
+		for (Component component : plainTooltip)
+			plainTexts.add(component.getString());
+		boolean plainHasAttributeLine = false;
+		for (String text : plainTexts)
+			if (text.contains("When in Main Hand"))
+				plainHasAttributeLine = true;
+		check(plainHasAttributeLine, "items without RPG statistics keep vanilla attribute lines: " + plainTexts);
 
 		// 6) clear upgrades
 		check(RpgReforges.clearUpgrades(sword), "clear upgrades");

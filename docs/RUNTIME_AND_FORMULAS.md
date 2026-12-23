@@ -11,9 +11,9 @@ When MCreator builds a NeoForge 1.21.1 workspace, the plugin's `neoforge-1.21.1/
 | `RpgStatFormat.java` | Pure Java number/stat formatting (0-3 decimals, HALF_UP rounding, percent sign). |
 | `RpgStatsEngine.java` | Item and player stat calculation, item IDs, active reforge and upgrade lookup, player modifier add/remove/clear. |
 | `RpgReforges.java` | Reforge applicability, apply/remove/get ID/get name, upgrades add/clear. |
-| `RpgTooltips.java` | Builds coloured tooltip lines for an item stack. |
+| `RpgTooltips.java` | Builds coloured tooltip lines for an item stack: `buildTopLines` (reforge and stats), `buildRarityLine` (rarity line) and `buildLines` (top lines followed by the rarity line). |
 | `RpgStatsRegistry.java` | Registers the `player_modifiers` data attachment via `RegisterEvent`. |
-| `RpgStatsEvents.java` | NeoForge event handlers: `ItemTooltipEvent`, `PlayerTickEvent.Post` (health attribute), `LivingIncomingDamageEvent` (combat). |
+| `RpgStatsEvents.java` | NeoForge event handlers: `ItemTooltipEvent` (puts the stats at the top, hides the vanilla attribute lines, keeps the rarity line at the bottom), `PlayerTickEvent.Post` (health attribute), `LivingIncomingDamageEvent` (combat). |
 
 `RpgStatsData.java` content is substituted by the plugin's `ModifyTemplateResultEvent` listener from `<workspace>/rpgstats/config.json`. The bundled template `neoforge-1.21.1/templates/rpgstats/rpgstats_data.java.ftl` contains a compilable empty fallback data class that is used only if the plugin listener cannot read the configuration.
 
@@ -36,15 +36,24 @@ Items without a definition in `items` yield an empty accumulator (`0` for every 
 
 ## Tooltip format
 
-`RpgTooltips.buildLines(ItemStack)` builds the extra tooltip lines for items with a definition:
+`RpgTooltips.buildTopLines(ItemStack)` builds the top lines for items with a definition:
 
 1. If `SHOW_REFORGE_LINE` is true and the item has an active reforge: `✦ <Reforge Name>`, bold, in the reforge colour.
 2. For each stat in tooltip order (sorted by `order`, then configuration order): `<symbol> <Name>: <value>[%]` in the stat colour, not bold, not italic. Values with `< 1e-9` absolute value are skipped unless `SHOW_ZERO_STATS` is true. `percent` stats get a `%` suffix; `decimals` controls digits after the decimal point (0-3).
-3. If `SHOW_RARITY_LINE` is true: the rarity display name, bold, in the rarity colour.
 
-All lines are literal `Component.literal(...)` values with explicit RGB colours and `italic=false`. No language keys are needed, so tooltips are identical on clients without the mod's language files and change immediately when the stack's reforge/upgrades change. `RpgStatsEvents.onItemTooltip` appends these lines to `ItemTooltipEvent`.
+`RpgTooltips.buildRarityLine(ItemStack)` returns the rarity display name (bold, rarity colour) when `SHOW_RARITY_LINE` is true and `null` otherwise. `RpgTooltips.buildLines(ItemStack)` returns the top lines followed by the rarity line.
 
-Example built lines from the server verification (diamond sword, Fierce reforge, Sharpness I, additive and multiplicative upgrades):
+All lines are literal `Component.literal(...)` values with explicit RGB colours and `italic=false`. No language keys are needed, so tooltips are identical on clients without the mod's language files and change immediately when the stack's reforge/upgrades change.
+
+`RpgStatsEvents.onItemTooltip(ItemTooltipEvent)` places the lines in the final item tooltip:
+
+1. It copies the item stack and sets the copy's `minecraft:attribute_modifiers` component with `withTooltip(false)`, so the vanilla attribute lines (`When in Main Hand: +7 Attack Damage`, `Attack Speed`, ...) are hidden. The real stack is not changed.
+2. It rebuilds the vanilla tooltip lines of the copy (item name, enchantment lines, item-specific lines, advance tooltip lines), so the item name stays first and other vanilla lines stay in their normal order and colours.
+3. It clears the event tooltip and writes: item name, the top lines from `buildTopLines`, the remaining vanilla lines (for example enchantments), and finally the rarity line from `buildRarityLine`.
+
+Items without a definition in `items` are ignored, so they keep the normal vanilla tooltip with their attribute lines. A thread-local guard prevents the rebuilt tooltip call from re-entering the listener.
+
+Example built lines from the server verification (diamond sword, Fierce reforge, Sharpness I, additive and multiplicative upgrades, `showRarityLine = true`):
 
 ```text
 ✦ Fierce
@@ -52,6 +61,20 @@ Example built lines from the server verification (diamond sword, Fierce reforge,
 ❁ Strength: 68
 ☣ Crit Chance: 12%
 ☠ Crit Damage: 50%
+LEGENDARY
+```
+
+Full tooltip in the server test:
+
+```text
+Diamond Sword
+✦ Fierce
+❁ Damage: 149
+❁ Strength: 68
+☣ Crit Chance: 12%
+☠ Crit Damage: 50%
+Sharpness I
+LEGENDARY
 ```
 
 ## Combat integration
@@ -106,7 +129,8 @@ All classes are in `<package>.rpgstats` (for example `com.example.testmod.rpgsta
 | `RpgReforges.getReforgeId(ItemStack)` / `getReforgeName(ItemStack)` | `String` | Active reforge ID or display name; empty when none. |
 | `RpgReforges.addUpgrade(ItemStack, String statId, double amount, boolean multiplicative)` | `boolean` | Adds an upgrade modifier to the stack. |
 | `RpgReforges.clearUpgrades(ItemStack)` | `boolean` | Removes all upgrades from the stack. |
-| `RpgTooltips.buildLines(ItemStack)` | `List<Component>` | Tooltip lines of an item stack. |
+| `RpgTooltips.buildLines(ItemStack)` | `List<Component>` | Tooltip lines of an item stack (top lines and rarity line). |
+| `RpgTooltips.buildTopLines(ItemStack)` / `buildRarityLine(ItemStack)` | `List<Component>` / `Component` | Reforge and stat lines / rarity line (or `null`). |
 | `RpgStatsData.STATS`, `STAT_ORDER`, `ITEMS`, `REFORGES`, `RARITIES`, `CATEGORIES`, `ENCHANTMENT_BONUSES` | maps/lists | Generated configuration data. |
 | `RpgStatFormat.buildStatLine(RpgStatsData.RpgStat, double)` | `String` | Formats a stat line, e.g. `❁ Damage: 129`. |
 

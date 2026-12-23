@@ -17,8 +17,11 @@ public final class RpgTooltips {
 	private RpgTooltips() {
 	}
 
-	/** Builds the tooltip lines for an item stack. Returns an empty list for items without RPG statistics. */
-	public static List<Component> buildLines(ItemStack stack) {
+	/**
+	 * Builds the tooltip lines that are shown at the top of the item tooltip: the reforge line (when enabled) and
+	 * the statistic lines. Returns an empty list for items without RPG statistics.
+	 */
+	public static List<Component> buildTopLines(ItemStack stack) {
 		List<Component> lines = new ArrayList<>();
 		RpgStatsData.ItemDef definition = RpgStatsEngine.getItemDefinition(stack);
 		if (definition == null)
@@ -42,16 +45,35 @@ public final class RpgTooltips {
 			lines.add(colored(RpgStatFormat.buildStatLine(stat, value), stat.color, false));
 		}
 
-		if (RpgStatsData.SHOW_RARITY_LINE) {
-			RpgStatsData.RarityDef rarity = RpgStatsData.RARITIES.get(definition.rarity);
-			if (rarity != null)
-				lines.add(colored(rarity.name, rarity.color, true));
-		}
-
 		return lines;
 	}
 
-	/** Appends the RPG tooltip lines to a tooltip list. */
+	/** Builds the rarity line that is shown at the bottom of the item tooltip, or null when it is disabled. */
+	public static Component buildRarityLine(ItemStack stack) {
+		if (!RpgStatsData.SHOW_RARITY_LINE)
+			return null;
+		RpgStatsData.ItemDef definition = RpgStatsEngine.getItemDefinition(stack);
+		if (definition == null)
+			return null;
+		RpgStatsData.RarityDef rarity = RpgStatsData.RARITIES.get(definition.rarity);
+		if (rarity == null)
+			return null;
+		return colored(rarity.name, rarity.color, true);
+	}
+
+	/**
+	 * Builds all tooltip lines in display order: reforge line, statistic lines and the rarity line at the bottom.
+	 * Returns an empty list for items without RPG statistics.
+	 */
+	public static List<Component> buildLines(ItemStack stack) {
+		List<Component> lines = buildTopLines(stack);
+		Component rarity = buildRarityLine(stack);
+		if (rarity != null)
+			lines.add(rarity);
+		return lines;
+	}
+
+	/** Appends the RPG tooltip lines to a tooltip list (reforge line, stats, rarity line at the bottom). */
 	public static void append(ItemStack stack, List<Component> tooltip) {
 		if (stack == null || stack.isEmpty() || tooltip == null)
 			return;

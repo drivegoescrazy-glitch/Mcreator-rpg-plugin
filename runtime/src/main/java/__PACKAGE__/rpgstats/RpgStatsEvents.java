@@ -1,21 +1,28 @@
 package __PACKAGE__.rpgstats;
 
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
+import java.util.List;
+
 /**
  * NeoForge event handlers of the RPG statistics system:
  * <ul>
- *     <li>appends RPG tooltips to items with configured statistics</li>
+ *     <li>shows the RPG statistics at the top of the item tooltip, hides the vanilla attribute lines (for example
+ *     "When in Main Hand: ...") of items with RPG statistics and keeps the rarity line at the bottom</li>
  *     <li>applies the health stat to the player maximum health attribute</li>
  *     <li>applies the damage stat, critical hits and the defense formula to combat</li>
  * </ul>
@@ -26,12 +33,61 @@ public final class RpgStatsEvents {
 	private static final ResourceLocation HEALTH_MODIFIER_ID = ResourceLocation.fromNamespaceAndPath(
 			RpgStatsData.MODID, "rpg_health");
 
+	/** Guards the tooltip listener while it recomputes the vanilla tooltip lines of a copy of the item stack. */
+	private static final ThreadLocal<Boolean> BUILDING_TOOLTIP = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
 	private RpgStatsEvents() {
 	}
 
 	@SubscribeEvent
 	public static void onItemTooltip(ItemTooltipEvent event) {
-		RpgTooltips.append(event.getItemStack(), event.getToolTip());
+		if (Boolean.TRUE.equals(BUILDING_TOOLTIP.get()))
+			return;
+		ItemStack stack = event.getItemStack();
+		if (stack == null || stack.isEmpty() || RpgStatsEngine.getItemDefinition(stack) == null)
+			return;
+		List<Component> tooltip = event.getToolTip();
+		if (tooltip == null)
+			return;
+
+		List<Component> topLines = RpgTooltips.buildTopLines(stack);
+		Component rarityLine = RpgTooltips.buildRarityLine(stack);
+		if (topLines.isEmpty() && rarityLine == null)
+			return;
+
+		// Rebuild the vanilla tooltip lines of a copy of the stack with the attribute modifier lines hidden, so the
+		// default "When in Main Hand: +7 Attack Damage" lines are not shown for items with RPG statistics.
+		List<Component> vanilla = null;
+		BUILDING_TOOLTIP.set(Boolean.TRUE);
+		try {
+			ItemStack copy = stack.copy();
+			ItemAttributeModifiers modifiers = copy.get(DataComponents.ATTRIBUTE_MODIFIERS);
+			if (modifiers != null && modifiers.showInTooltip())
+				copy.set(DataComponents.ATTRIBUTE_MODIFIERS, modifiers.withTooltip(false));
+			vanilla = copy.getTooltipLines(event.getContext(), event.getEntity(), event.getFlags());
+		} catch (Throwable ignored) {
+			vanilla = null;
+		} finally {
+			BUILDING_TOOLTIP.set(Boolean.FALSE);
+		}
+
+		if (vanilla == null || vanilla.isEmpty()) {
+			// Fallback: keep the existing lines, put the statistics directly under the item name and append the
+			// rarity at the bottom.
+			int insert = Math.min(1, tooltip.size());
+			tooltip.addAll(insert, topLines);
+			if (rarityLine != null)
+				tooltip.add(rarityLine);
+			return;
+		}
+
+		// Vanilla tooltip starts with the item name: name, RPG reforge and stats, remaining vanilla lines (if any),
+		// rarity line at the bottom.
+		tooltip.clear();
+		tooltip.addAll(vanilla);
+		tooltip.addAll(Math.min(1, tooltip.size()), topLines);
+		if (rarityLine != null)
+			tooltip.add(rarityLine);
 	}
 
 	@SubscribeEvent

@@ -1,159 +1,107 @@
 # Testing and verification report
 
-This report lists what was actually executed for version 1.0.0 and what could not be executed in the build environment. The environment is a headless Linux container (3.8 GB RAM, no X display, no Xvfb, no X11 client libraries), so no MCreator window and no Minecraft client window could be opened.
+This report lists what was executed for version 1.1.0 and what could not be executed in the build environment. The environment is a headless Linux container (no X display, no Xvfb), so no MCreator window, no browser window and no Minecraft client window could be opened.
 
 ## Summary
 
 | Check | Result |
 | --- | --- |
-| Plugin Java sources compile against MCreator 2026.3 libraries (`--release 21`) | Pass |
-| Standalone logic tests (accumulator, formatting, validator, config store, data generator) | Pass (46 checks) |
-| FreeMarker rendering with MCreator's FreeMarker 2.3.35 (runtime templates, fallback data template, 24 procedure snippet variants) | Pass |
-| Plugin loaded by real MCreator 2026.3.51715 `PluginLoader` | Pass (`rpg_stats` v1.0.0, no failed plugins) |
-| Real MCreator `GeneratorConfiguration("neoforge-1.21.1")` loads plugin `generator.yaml` | Pass (buildfileversion 21.1.265, 8 base templates merged) |
-| All templates and procedure templates resolve from the plugin zip | Pass |
-| Real MCreator `Generator.generateBase(true)` on a new `testmod` workspace using the example config | Pass (no errors, no warnings, import formatting done) |
-| Generated files compile against NeoForge 21.1.265 (ModDevGradle `compileJava`) | Pass (`BUILD SUCCESSFUL`) |
-| NeoForge 21.1.265 dedicated server runtime test with the MCreator-generated files | Pass (`RESULT: PASS (77 checks)`, server exit 0) |
-| Interactive MCreator GUI editor and plugin manager UI | Not run (no display) |
+| Plugin Java sources compile against MCreator 2026.3 libraries (`--release 21`) and zip 1.1.0 is built | Pass |
+| Designer/import logic checks (parser, applier, config roundtrip, texture) | Pass (35 checks) |
+| Real MCreator 2026.3 `PluginLoader` loads plugin zip 1.1.0 without failures | Pass |
+| Headless real MCreator import test: design file to config + item element + generated files | Pass (34 checks) |
+| Generated `EmberBladeItem.java` compiles against NeoForge 21.1.265 | Pass |
+| NeoForge 21.1.265 dedicated server runtime test with generated runtime files | Pass (`RESULT: PASS (92 checks)`, server exit 0) |
+| Interactive Swing editor UI, browser view of the HTML designer, click-through of **Import weapon design...** in a running MCreator window | Not run (no display) |
 | Minecraft client in-game view of tooltips | Not run (no display); tooltip lines were verified on the dedicated server JVM |
-| Clicking Build inside MCreator on a full GUI workspace | Not run (no display); generation, compile and runtime were run separately with real MCreator classes |
 
-## 1. Plugin compilation
+## 1. Plugin build
 
-`tools/build_plugin.sh` compiles all `plugin/src/main/java` sources with MCreator's bundled `javac` against `lib/*` (MCreator 2026.3.51715) with `--release 21`, converts runtime sources into FreeMarker templates and builds `dist/rpg-stats-plugin-1.0.0.zip` (124 KB). The archive has `plugin.json` at the root, classes under `net/mcreator/rpgstats/`, resources under `lang/`, `procedures/` and `neoforge-1.21.1/`, as required by MCreator's `DynamicURLClassLoader`.
+`tools/build_plugin.sh` compiled all plugin sources and built `dist/rpg-stats-plugin-1.1.0.zip` (160 KB). The archive contains `plugin.json` (version 1.1.0), the new `net/mcreator/rpgstats/design/*` classes, `designer/weapon-designer.html` and the updated runtime templates (`RpgStatsEvents.java.ftl` uses `ItemAttributeModifiers.withTooltip(false)`). `dist/rpg-weapon-designer.html` is copied from `designer/weapon-designer.html`.
 
-## 2. Standalone logic tests (46 checks)
+## 2. Designer and import logic (35 checks)
 
-Executed with the compiled plugin classes and a small assertion driver. Covered:
+Executed with the compiled plugin classes and the MCreator libraries:
 
-- `RpgStatAccumulator`: base, additive sum, multiplicative product, clamping at 0, `merge` producing `(100 + 10 + 20 + 5) * 1.65 * 1.5 = 334.125`, unknown stat returns 0.
-- `RpgStatFormat`: decimal rounding, percent suffix, stat line text such as `❁ Damage: 149`.
-- `RpgConfigValidator` and `RpgDefaults`: default configuration is valid; validation errors for duplicate/unknown IDs, bad colours, unknown stat references, invalid resource locations, multiplicative `<= -100`, decimals out of range; normalization of default lists.
-- `RpgConfigStore`: roundtrip save/load, missing file creates defaults, corrupt JSON is backed up to `config.json.bak` and defaults restored, invalid semantic config is not saved.
-- `RpgDataGenerator`: generated `RpgStatsData.java` contains the configured stats, items, reforges, tooltip and combat flags and the mod ID.
+- `WeaponDesign.parse` accepts a valid `.rpgstats.json` (single item, multiple items, rarity as object or string) and rejects bad JSON, wrong `format`, wrong `version` and missing items.
+- `DesignApplier.apply`:
+  - derives `testmod:ember_blade` from `ember_blade` and `EmberBlade` from `Ember Blade`, `My Sword` to `my_sword` / `MySword`;
+  - adds missing statistics and rarities, keeps existing ones, adds new categories;
+  - rejects unknown stat IDs with an error;
+  - reports an unknown default reforge as a warning;
+  - config with the imported entries passes `RpgConfigValidator.validate` and survives a save/load roundtrip through `RpgConfigStore`.
+- `ItemTexture.writePng` writes a valid 16x16 PNG in the rarity colour.
+- Importing a design whose item element already exists returns the "already exists" note.
 
-## 3. Template rendering
+## 3. Real MCreator 2026.3 plugin loading and import (34 checks)
 
-With MCreator's own FreeMarker 2.3.35 library, the build's rendered templates were processed directly:
-
-- All 7 runtime templates (`RpgStatAccumulator`, `RpgStatFormat`, `RpgStatsRegistry`, `RpgStatsEngine`, `RpgReforges`, `RpgTooltips`, `RpgStatsEvents`) and the fallback `rpgstats_data.java.ftl` render without errors.
-- All 12 procedure templates were rendered in two input variants (event itemstack and concrete item), 24 snippets in total; the rendered snippets compile together with the runtime.
-
-## 4. Real MCreator 2026.3 plugin loading (headless)
-
-A headless harness started MCreator 2026.3.51715's own classes (`PluginLoader`, `PreferencesManager`, `L10N`, `BlocklyLoader`, `GeneratorConfiguration`, `TemplateGeneratorConfiguration`) with `MCREATOR_PLUGINS_FOLDER` pointing to the built zip. Output:
+A headless harness started MCreator 2026.3.51715's own classes (`PluginLoader`, `PreferencesManager`, `L10N`, `BlocklyLoader`, `ModElementTypeLoader`, `GeneratorConfiguration`) with `MCREATOR_PLUGINS_FOLDER` pointing to the built zip 1.1.0:
 
 ```text
-MCreator version: 2026.3.51715 - 202600351715 versionlong=202600351715 majorlong=2026003 snapshot=false
 failed plugins: []
-plugin: rpg_stats v1.0.0 java=true failure=null
-loaded plugins: 8
-rpg_stats java class: net.mcreator.rpgstats.RpgStatsPlugin info=Hypixel SkyBlock RPG Statistics System 1.0.0
-procedure resources visible: 13 -> [procedures/$rpgstats.json, procedures/rpgstats_add_item_upgrade.json, ...]
-L10N.t(rpgstats.tab.title) = RPG Statistics
-L10N.t(blockly.block.rpgstats_get_item_stat) = Get RPG stat %2 of item %1
-generator buildfileversion=21.1.265
-rpgstats base templates merged: 8
-  rpgstats/rpgstats_data.java.ftl -> @SRCROOT/@BASEPACKAGEPATH/rpgstats/RpgStatsData.java
-  rpgstats/RpgStatAccumulator.java.ftl -> @SRCROOT/@BASEPACKAGEPATH/rpgstats/RpgStatAccumulator.java
-  rpgstats/RpgStatFormat.java.ftl -> @SRCROOT/@BASEPACKAGEPATH/rpgstats/RpgStatFormat.java
-  rpgstats/RpgStatsRegistry.java.ftl -> @SRCROOT/@BASEPACKAGEPATH/rpgstats/RpgStatsRegistry.java
-  rpgstats/RpgStatsEngine.java.ftl -> @SRCROOT/@BASEPACKAGEPATH/rpgstats/RpgStatsEngine.java
-  rpgstats/RpgReforges.java.ftl -> @SRCROOT/@BASEPACKAGEPATH/rpgstats/RpgReforges.java
-  rpgstats/RpgTooltips.java.ftl -> @SRCROOT/@BASEPACKAGEPATH/rpgstats/RpgTooltips.java
-  rpgstats/RpgStatsEvents.java.ftl -> @SRCROOT/@BASEPACKAGEPATH/rpgstats/RpgStatsEvents.java
-template resolved: rpgstats/rpgstats_data.java.ftl
-template resolved: rpgstats/RpgStatsEngine.java.ftl
-template resolved: rpgstats/RpgReforges.java.ftl
-template resolved: rpgstats/RpgStatsEvents.java.ftl
-template resolved: rpgstats/RpgStatsRegistry.java.ftl
-template resolved: rpgstats/RpgTooltips.java.ftl
-template resolved: rpgstats/RpgStatAccumulator.java.ftl
-template resolved: rpgstats/RpgStatFormat.java.ftl
-procedure template resolved: rpgstats_get_player_stat.java.ftl
-procedure template resolved: rpgstats_apply_reforge.java.ftl
-procedure template resolved: rpgstats_add_player_modifier.java.ftl
-HARNESS OK
-```
-
-This confirms the plugin metadata, `supportedversions` check, Java plugin instantiation, toolbox procedure resources, translation bundle, generator YAML merge and template resolution in the real MCreator loader.
-
-## 5. Real MCreator 2026.3 code generation
-
-Using the same headless setup, a new workspace was created with `Workspace.createWorkspace` (`testmod.mcreator`, mod ID `testmod`, package `com.example.testmod`, generator `neoforge-1.21.1`, version `1.0.0`, all required workspace settings filled) and `examples/rpgstats-example-config.json` was copied to `<workspace>/rpgstats/config.json`. Then `Generator.generateBase(true)` was executed (formatting and import organisation enabled):
-
-```text
+ok: plugin loaded without failures
 generator loaded: neoforge-1.21.1
-workspace folder: /tmp/mcharness/workspace
-generator: neoforge-1.21.1 config buildfile=21.1.265
-generateBase(true) returned normally
 ```
 
-No `ERROR` or `WARN` lines were logged. Generated files:
+A new workspace was created with `Workspace.createWorkspace` (`testmod.mcreator`, mod ID `testmod`, package `com.example.testmod`, generator `neoforge-1.21.1`), the example configuration was copied to `<workspace>/rpgstats/config.json`, and a design file (`Ember Blade`, `ember_blade`, category `SWORD`, new rarity `MYTHIC+`, new stat `mana_regen`, damage 180, strength 40, mana_regen 12.5) was parsed, applied, validated and saved. Then `McItemCreator.create(null, workspace, imported)` was called.
 
-- `src/main/java/com/example/testmod/TestmodMod.java`
-- `src/main/java/com/example/testmod/rpgstats/RpgStatsData.java` (260 lines, config-driven)
-- `src/main/java/com/example/testmod/rpgstats/RpgStatsEngine.java` (282 lines)
-- `src/main/java/com/example/testmod/rpgstats/RpgReforges.java` (155 lines)
-- `src/main/java/com/example/testmod/rpgstats/RpgStatsEvents.java` (113 lines)
-- `src/main/java/com/example/testmod/rpgstats/RpgStatAccumulator.java` (88 lines)
-- `src/main/java/com/example/testmod/rpgstats/RpgTooltips.java` (68 lines)
-- `src/main/java/com/example/testmod/rpgstats/RpgStatFormat.java` (40 lines)
-- `src/main/java/com/example/testmod/rpgstats/RpgStatsRegistry.java` (38 lines)
-- `src/main/resources/META-INF/neoforge.mods.toml`, `pack.mcmeta`, `assets/testmod/lang/en_us.json`
+The harness checked:
 
-All files start with `package com.example.testmod.rpgstats;`, contain no leftover FreeMarker placeholders (`${package}`, `__PACKAGE__`, `${modid}`) and `RpgStatsData.java` contains `MODID = "testmod"` and the configured stats/items/reforges. This also verifies that the plugin's `ModifyTemplateResultEvent` listener replaces the fallback template output with the configuration-driven data class inside the real generator.
+- `McItemCreator` created the texture (`src/main/resources/assets/testmod/textures/item/ember_blade.png`), stored `elements/EmberBlade.mod.json` and generated the files (`generated=true`, empty note);
+- the mod element `EmberBlade` is in the workspace, type `item`, registry name `ember_blade`, listed in the item elements, and `workspace.containsModElement("EmberBlade")` is true;
+- `modElement.getMCItems()` returns `CUSTOM:EmberBlade`, so the item is visible to MCreator item pickers and lists;
+- the stored element loads back as `net.mcreator.element.types.Item` with name `Ember Blade`, rarity `EPIC`, melee damage 9.5, attack speed 1.6, durability 2000, stack size 1, texture `ember_blade`, model `Normal` and creative tab `COMBAT`;
+- a second import reports "An item named EmberBlade already exists in MCreator and was not created again." and the item element count stays 1;
+- the real generator produced `src/main/java/com/example/testmod/item/EmberBladeItem.java` (extends `Item`, durability 2000, `Rarity.EPIC`, `ATTACK_DAMAGE` modifier 8.5 and `ATTACK_SPEED` modifier -2.4), `assets/testmod/models/item/ember_blade.json` and `assets/testmod/lang/en_us.json` with `"item.testmod.ember_blade": "Ember Blade"`;
+- `RpgStatsData.java` generated from the imported configuration contains `"testmod:ember_blade"`, `mana_regen` and `MYTHIC_PLUS`.
 
-## 6. Compilation of the generated files
+Result: `HARNESS RESULT: PASS (34 checks)`.
 
-The eight MCreator-generated `rpgstats/*.java` files were copied unchanged into a NeoForge 21.1.265 ModDevGradle test project (`com.example.testmod.rpgstats`) and compiled:
+The generated `EmberBladeItem.java` in the harness has no import statements because MCreator's import organiser needs the Gradle project cache; in a normal MCreator workspace MCreator adds the imports. The same class with the standard imports (`EquipmentSlotGroup`, `LivingEntity`, `AttributeModifier`, `Attributes`, `Item`, `ItemStack`, `Rarity`, `ItemAttributeModifiers`, `BlockState`, static `BASE_ATTACK_DAMAGE_ID`/`BASE_ATTACK_SPEED_ID`) was added to the NeoForge 21.1.265 ModDevGradle test project and compiled successfully as part of the server run below.
 
-```text
-CI=true JAVA_HOME=/tmp/jdk21 PATH=/tmp/jdk21/bin:$PATH bash gradlew compileJava --no-daemon --console=plain
-BUILD SUCCESSFUL in 7s
-```
+## 4. Dedicated server runtime test (92 checks)
 
-The project uses NeoForge `21.1.265` for Minecraft `1.21.1`; the compile runs with `CI=true` (no decompilation) on Java 21.
-
-## 7. Dedicated server runtime test (77 checks)
-
-The same generated files were run on a real NeoForge 21.1.265 dedicated server (`gradlew runServer`, flat test world) together with `tools/verify/RpgRuntimeTest.java` (package `com.example.testmod.probe`), which executes in `ServerStartedEvent` and writes `runtime-test-result.txt` with the final `RESULT:` line. Result:
+The MCreator-generated runtime files (`com.example.testmod.rpgstats.*`, configuration with `showRarityLine = true`) were run on a real NeoForge 21.1.265 dedicated server together with `tools/verify/RpgRuntimeTest.java`. Result:
 
 ```text
-RESULT: PASS (77 checks)
+RESULT: PASS (92 checks)
 SERVER_EXIT=0
 ```
 
-Checks performed against the example configuration:
+New checks for the 1.1.0 tooltip changes:
 
-- **Attachment registration**: `testmod:player_modifiers` attachment type exists.
-- **Items and default reforge**: diamond sword base damage 120; default reforge is `sharp` (name `Sharp`); `canApplyReforge(sword, "sharp")` true; `heavy` not applicable to a sword; applying an inapplicable reforge returns false and leaves the reforge unchanged.
-- **Remove reforge**: `removeReforge` returns true and the active reforge becomes empty (explicit none marker; default reforge is not applied again).
-- **Apply reforge + enchantment + upgrades**: applying `fierce`, Sharpness I (+5 damage), an additive damage upgrade (+10) and a multiplicative damage upgrade (+10%) gives 148.5 final damage (`(120 + 5 + 10) * 1.10`); the stack's `minecraft:custom_data` contains `rpgstats_reforge = fierce`, `rpgstats_upgrades.additive.damage = 10` and `rpgstats_upgrades.multiplicative.damage = 10`.
-- **Tooltip lines**: `RpgTooltips.buildLines(sword)` returns exactly 5 lines: `✦ Fierce`, `❁ Damage: 149`, `❁ Strength: 68`, `☣ Crit Chance: 12%`, `☠ Crit Damage: 50%`; the reforge line is bold, stat lines are not italic, stat colours are `0xFF5555` (damage) and `0x5555FF` (crit chance), and the percent stats carry `%`.
-- **Clear upgrades**: `clearUpgrades` removes the upgrade tag.
-- **Armor**: Heavy applied to a diamond helmet gives defense 50 (`25 + 10 + 15`) and health 50 (`40 + 5 + 5`).
-- **Player combined stats**: on a `FakePlayer` with a diamond helmet, a diamond sword in the main hand and golden apples in two inventory slots, `getPlayerStat` returns damage 143 (sword with default Sharp: `120 + 8 + 15`), strength 50, crit chance 20 (`10 + 5 + 5`), crit damage 55 (`35 + 10 + 10`), defense 25, health 40, intelligence 40 (`10 + 15 + 15`), unknown stat 0.
-- **Player modifiers**: adding `+10` additive damage and `+20%` multiplicative damage gives `(143 + 10) * 1.2 = 183.6`; unknown stat rejected; positive multiplicative modifier accepted; multiplicative `-100` and `-150` rejected; removing by source removes exactly that source's modifiers and returns the count; second removal returns 0; clearing with no modifiers returns 0.
-- **Health attribute**: health 40 -> max health attribute 60 (`20 + 40`); with a +15 health modifier -> 75; after removing the modifier -> 60.
-- **Combat handler**:
-  - guaranteed critical hit: `(100 + 143) * (1 + 0.35) = 328.05`;
-  - no critical hit: `100 + 143 = 243.0`;
-  - defense 25 on 100 incoming damage: `100 * 100 / 125 = 80.0`;
-  - no defense: 10 damage stays 10.0;
-  - zero damage stays zero.
+- `RpgTooltips.buildLines(sword)` returns 6 lines: `✦ Fierce`, `❁ Damage: 149`, `❁ Strength: 68`, `☣ Crit Chance: 12%`, `☠ Crit Damage: 50%`, `LEGENDARY`. The rarity line is last, bold and `#FFAA00`; stat colours and formatting are unchanged.
+- Full item tooltip of the same sword through `ItemStack.getTooltipLines` (which fires `ItemTooltipEvent`):
 
-The full log of the server test is not part of this repository; the test driver is at `tools/verify/RpgRuntimeTest.java`.
+  ```text
+  Diamond Sword
+  ✦ Fierce
+  ❁ Damage: 149
+  ❁ Strength: 68
+  ☣ Crit Chance: 12%
+  ☠ Crit Damage: 50%
+  Sharpness I
+  LEGENDARY
+  ```
 
-## 8. Not verified and known limits
+  - the item name stays first, the reforge and statistic lines come directly below it;
+  - the vanilla attribute lines (`When in Main Hand: ...`, `Attack Damage`, `Attack Speed`) are absent;
+  - the enchantment line stays in its vanilla position between the stats and the rarity line;
+  - the rarity line is at the bottom;
+  - the original item stack still has `ATTRIBUTE_MODIFIERS.showInTooltip() == true`, so the modifiers still work in game;
+  - an `Iron Sword` without RPG statistics keeps its normal tooltip including `When in Main Hand:`, `6 Attack Damage`, `1.6 Attack Speed`.
 
-- **Interactive GUI**: the **RPG Statistics** tab, its dialogs, the plugin manager and MCreator's **Build** button were not clicked in a graphical MCreator window. The container has no X display, no Xvfb and no X11 libraries, and MCreator's Swing UI requires a display. The UI classes compile against the real MCreator 2026.3 jars and use documented APIs (`AbstractWorkspacePanel`, `addVerticalTab`, `disposePanel`, Swing components), and the editor's underlying config/validator/generator logic is covered by the logic tests, but the visual layout and interactive dialogs are unverified in a live window.
-- **In-game client tooltip rendering**: the dedicated server run verifies tooltip line construction with real `ItemStack` data, colours, bold/italic flags and ordering through the generated `RpgTooltips` class. The `ItemTooltipEvent` listener is registered by `@EventBusSubscriber` and included in the compiled mod, but actual rendering in a Minecraft client was not viewed.
-- **Full MCreator Gradle build**: the generated sources were compiled and run in a separate NeoForge 21.1.265 ModDevGradle project, not through MCreator's own "Build" Gradle workspace action, because opening/building a workspace in the MCreator GUI was not possible.
-- **Other generators**: only `neoforge-1.21.1` was implemented and tested. Forge, Fabric, 26.x generators and datapacks are not supported by this version.
+All 77 checks from 1.0.0 (attachment registration, default reforge, reforge application and removal, upgrades, enchantment bonuses, armor, player stats, modifiers, health attribute, combat damage, critical hits and defense) still pass.
+
+## 5. Not verified and known limits
+
+- **Interactive GUI and HTML designer**: the Swing **RPG Statistics** tab, its new **Import weapon design...** and **Save weapon designer HTML...** buttons, and the `weapon-designer.html` page were not opened in a window or browser. The build environment has no display. The plugin classes compile against the real MCreator 2026.3 libraries, the designer file is plain HTML/CSS/JavaScript, and the import logic was verified headlessly with real MCreator classes (section 3), but visual layout and the file chooser click path are unverified.
+- **In-game client tooltip rendering**: the dedicated server test fires the real `ItemTooltipEvent` through `ItemStack.getTooltipLines` and checks the final line list, so ordering, hidden attribute lines and rarity placement are verified at the data level. A Minecraft client window was not viewed.
+- **Full MCreator Gradle build**: generated files were compiled and run in a separate NeoForge 21.1.265 ModDevGradle project, not through MCreator's GUI **Build** button.
+- **Other generators**: only `neoforge-1.21.1` is implemented and tested.
 
 Fixes made during verification:
 
-- The runtime test initially rejected a positive multiplicative player modifier of `+5`; the intended rule is that only multiplicative values `<= -100` are rejected. The test assertion was corrected and the test suite reran with 77 passing checks.
-- NeoForge 21.1 requires the attachment builder's serialization lambda to be cast to `Supplier<CompoundTag>` to resolve the overload; this is handled in `RpgStatsRegistry` and confirmed by the successful server startup with attachment registration.
+- NeoForge 21.1.265 / Minecraft 1.21.1 names the method `ItemAttributeModifiers.withTooltip(boolean)` (not `withShowInTooltip`); `RpgStatsEvents` was corrected and compiled.
+- `McItemCreator` now generates the item through the workspace generator even when no `MCreator` window instance is passed, and rewrites the language files after element generation so the item name is present in `en_us.json` immediately.
+- The runtime test expected 7 tooltip lines, but the test sword has Sharpness I, so the correct full tooltip has 8 lines (the enchantment line is kept between the stats and the rarity line); the assertion was corrected.

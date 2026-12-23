@@ -47,7 +47,14 @@ Assigns RPG data to items. Each entry is keyed by the item registry ID (resource
 - Default reforge: optional. It is used while the item has no explicit reforge stored on its stack.
 - The bottom of the dialog shows a preview of the tooltip lines.
 
+Buttons for the HTML weapon designer:
+
+- **Import weapon design...** opens a file chooser for a `.rpgstats.json` file exported by `weapon-designer.html`. The import adds missing statistics, rarities and categories to the configuration, adds or updates the item definition in the **Items** tab, saves the configuration and creates a real MCreator **Item** mod element (texture, display name, rarity, melee damage, attack speed, durability, creative tab) so the weapon appears in the MCreator item list and in the built mod. The configuration is validated before saving, and problems are shown in **Settings and validation**. An item with the same element name is not created a second time. See [WEAPON_DESIGNER.md](WEAPON_DESIGNER.md).
+- **Save weapon designer HTML...** saves a copy of the bundled `weapon-designer.html` to `<workspace>/rpgstats/weapon-designer.html` so you can open it in a browser.
+
 An item only gets tooltip lines and stats when it has a definition in this tab. Items not listed here are ignored by the runtime.
+
+In game, items with a definition show the reforge line and the statistic lines at the top of the tooltip, directly below the item name. The default vanilla attribute lines (`When in Main Hand: ...` and similar) are hidden for these items. The rarity line, when enabled, is shown at the bottom of the tooltip.
 
 ## Reforges tab
 

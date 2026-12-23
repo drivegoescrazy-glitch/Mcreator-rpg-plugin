@@ -8,7 +8,7 @@
   "javaplugin": "net.mcreator.rpgstats.RpgStatsPlugin",
   "info": {
     "name": "Hypixel SkyBlock RPG Statistics System",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Adds a Hypixel SkyBlock style RPG statistics system to MCreator: statistics editor, item stats, automatic tooltips, reforges, modifiers, player stats and procedure blocks.",
     "author": "drivegoescrazy-glitch",
     "credits": "Built with the official MCreator 2026.3 plugin API.",

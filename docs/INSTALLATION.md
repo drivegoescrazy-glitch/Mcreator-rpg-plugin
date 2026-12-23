@@ -13,7 +13,7 @@ The plugin is compatible with MCreator 2026.3.x (`supportedversions` in `plugin.
 
 ## Install the plugin zip
 
-1. Download [dist/rpg-stats-plugin-1.0.0.zip](../dist/rpg-stats-plugin-1.0.0.zip).
+1. Download [dist/rpg-stats-plugin-1.1.0.zip](../dist/rpg-stats-plugin-1.1.0.zip). The weapon designer HTML is attached to the release as `rpg-weapon-designer.html` (and is also inside the zip at `designer/weapon-designer.html`).
 2. Close MCreator.
 3. Copy the zip into one of the MCreator plugin folders:
 
@@ -23,16 +23,16 @@ The plugin is compatible with MCreator 2026.3.x (`supportedversions` in `plugin.
    | Linux / macOS | `~/.mcreator/plugins/` | `<MCreator install dir>/plugins/` |
 
    Do not extract the zip. MCreator loads plugin archives directly.
-4. Start MCreator and open the plugin manager (or the MCreator log). You should see **Hypixel SkyBlock RPG Statistics System 1.0.0** and the log line `RPG Statistics plugin was loaded`. No plugin failure should be listed.
+4. Start MCreator and open the plugin manager (or the MCreator log). You should see **Hypixel SkyBlock RPG Statistics System 1.1.0** and the log line `RPG Statistics plugin was loaded`. No plugin failure should be listed.
 5. Open or create a workspace that uses the **NeoForge 1.21.1** generator.
 6. Select the **RPG Statistics** vertical tab on the left side of the workspace window.
 7. Use the **Statistic to select** drop-down (in the Statistics, Items, Reforges and Enchantments tabs) to select the statistic that is used in items, reforges and enchantments. It lists the default statistics (Damage, Strength, Crit Chance, Crit Damage, Defense, Health, Intelligence, Ferocity) and any statistic you add.
 
-On the first open, the plugin creates `<workspace>/rpgstats/config.json` with the default statistics, rarities, categories and reforges.
+On the first open, the plugin creates `<workspace>/rpgstats/config.json` with the default statistics, rarities, categories and reforges. Use **Save weapon designer HTML...** on the **Items** tab to save a copy of `weapon-designer.html` into `<workspace>/rpgstats/weapon-designer.html` if you want to open it locally.
 
 ## Building the zip from source
 
-The repository already contains the prebuilt plugin at `dist/rpg-stats-plugin-1.0.0.zip`. To rebuild it:
+The repository already contains the prebuilt plugin at `dist/rpg-stats-plugin-1.1.0.zip`. To rebuild it:
 
 ```bash
 MCREATOR_HOME=/path/to/MCreator20263 bash tools/build_plugin.sh
@@ -41,14 +41,14 @@ MCREATOR_HOME=/path/to/MCreator20263 bash tools/build_plugin.sh
 `MCREATOR_HOME` must point to an extracted MCreator 2026.3 installation that contains `jdk/` and `lib/mcreator.jar`. The script:
 
 1. compiles `plugin/src/main/java` with MCreator's bundled `javac` (`--release 21`) against `lib/*`;
-2. stages `plugin.json`, classes, translations, procedure JSON files, `neoforge-1.21.1/generator.yaml`, procedure templates and the fallback data template;
+2. stages `plugin.json`, classes, translations, procedure JSON files, `neoforge-1.21.1/generator.yaml`, procedure templates, the fallback data template and `designer/weapon-designer.html`, and copies the HTML to `dist/rpg-weapon-designer.html`;
 3. converts `runtime/src/main/java/__PACKAGE__/rpgstats/*.java` into templates under `neoforge-1.21.1/templates/rpgstats/` (package becomes `package ${package}.rpgstats;`);
 4. packages `dist/rpg-stats-plugin-<version>.zip`.
 
 ## Using the plugin in a workspace
 
 1. **Define statistics** in the **Statistics** tab (defaults are already present).
-2. **Assign stats to items** in the **Items** tab. Use **Add example items** for a quick demo or **Add item** for your own items.
+2. **Assign stats to items** in the **Items** tab. Use **Add example items** for a quick demo or **Add item** for your own items. To design a weapon in the HTML tool and import it, use **Import weapon design...** (see [WEAPON_DESIGNER.md](WEAPON_DESIGNER.md)).
 3. **Create reforges** in the **Reforges** tab. Use **Add default reforges** for the five bundled examples.
 4. **Configure enchantment bonuses** in the **Enchantments** tab.
 5. **Adjust tooltip and combat toggles** in **Settings and validation**, then click **Save**.
@@ -62,7 +62,7 @@ Replace the old zip in the plugins folder with the new zip and restart MCreator.
 ## Uninstalling
 
 1. Close MCreator.
-2. Delete `rpg-stats-plugin-1.0.0.zip` from the plugins folder.
+2. Delete `rpg-stats-plugin-1.1.0.zip` from the plugins folder.
 3. Restart MCreator. The **RPG Statistics** tab is gone and `neoforge-1.21.1` base templates no longer include the RPG runtime.
 4. Existing workspaces keep their `rpgstats/config.json` and previously generated `rpgstats/*.java` files until the next build without the plugin. Delete those source files manually if you no longer want them.
 

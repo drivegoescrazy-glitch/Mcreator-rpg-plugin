@@ -3,10 +3,16 @@ package net.mcreator.rpgstats.ui;
 import net.mcreator.rpgstats.config.RpgConfig;
 import net.mcreator.rpgstats.config.RpgConfig.ItemDefinition;
 import net.mcreator.rpgstats.config.RpgDefaults;
+import net.mcreator.rpgstats.design.WeaponDesign;
 
 import javax.swing.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -54,16 +60,24 @@ final class ItemsTab extends JPanel {
 		JButton duplicate = Ui.button("Duplicate item");
 		JButton remove = Ui.button("Remove item");
 		JButton examples = Ui.button("Add example items");
+		JButton importDesign = Ui.button("Import weapon design...");
+		JButton saveDesigner = Ui.button("Save weapon designer HTML...");
+		importDesign.setToolTipText("Import a weapon design file exported by the HTML weapon designer and create the items");
+		saveDesigner.setToolTipText("Save the HTML weapon designer page into the workspace folder so it can be opened in a browser");
 		add.addActionListener(e -> addItem());
 		edit.addActionListener(e -> editSelected());
 		duplicate.addActionListener(e -> duplicateSelected());
 		remove.addActionListener(e -> removeSelected());
 		examples.addActionListener(e -> addExampleItems());
+		importDesign.addActionListener(e -> importDesignFile());
+		saveDesigner.addActionListener(e -> saveDesignerHtml());
 		buttons.add(add);
 		buttons.add(edit);
 		buttons.add(duplicate);
 		buttons.add(remove);
 		buttons.add(examples);
+		buttons.add(importDesign);
+		buttons.add(saveDesigner);
 		JPanel pickerRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
 		pickerRow.setOpaque(false);
 		statPicker.setPrototypeDisplayValue("crit_chance (Crit Chance)");
@@ -299,6 +313,41 @@ final class ItemsTab extends JPanel {
 			Ui.info(this, "Example items", "Added " + added + " example item(s) with base statistics and default reforges.");
 		} else {
 			Ui.info(this, "Example items", "All example items are already defined.");
+		}
+	}
+
+	private void importDesignFile() {
+		JFileChooser chooser = new JFileChooser();
+		chooser.setDialogTitle("Import weapon design");
+		chooser.setFileFilter(new FileNameExtensionFilter("Weapon design files (*.json)", "json"));
+		if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION)
+			return;
+		File file = chooser.getSelectedFile();
+		if (file == null || !file.isFile())
+			return;
+		try {
+			String json = Files.readString(file.toPath(), StandardCharsets.UTF_8);
+			WeaponDesign design = WeaponDesign.parse(json);
+			panel.importDesign(design);
+		} catch (IOException e) {
+			Ui.error(this, "Could not read the design file", "The file '" + file.getName() + "' could not be read:\n"
+					+ e.getMessage());
+		} catch (IllegalArgumentException e) {
+			Ui.error(this, "Invalid design file", e.getMessage());
+		} catch (Throwable t) {
+			Ui.error(this, "Import failed", "The design file could not be imported:\n" + t);
+		}
+	}
+
+	private void saveDesignerHtml() {
+		try {
+			File target = panel.exportDesignerHtml();
+			Ui.info(this, "Weapon designer saved",
+					"The HTML weapon designer was saved to:\n" + target.getAbsolutePath()
+							+ "\n\nOpen the file in a web browser, design a weapon and click Export. Then use"
+							+ " 'Import weapon design...' to add it to this workspace.");
+		} catch (IOException e) {
+			Ui.error(this, "Could not save the weapon designer", e.getMessage());
 		}
 	}
 

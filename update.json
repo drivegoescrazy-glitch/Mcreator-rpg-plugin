@@ -1,13 +1,13 @@
 {
   "rpg_stats": {
-    "latest": "1.0.0",
+    "latest": "1.1.0",
     "changes": [
-      "Initial release for MCreator 2026.3 (NeoForge 1.21.1 generator).",
-      "RPG Statistics workspace tab: statistics, items, reforges, enchantment bonuses, tooltip and combat settings, validation.",
-      "Generated runtime: RpgStatsData, RpgStatsEngine, RpgStatAccumulator, RpgStatFormat, RpgReforges, RpgTooltips, RpgStatsRegistry, RpgStatsEvents.",
-      "Automatic coloured item tooltips, forge/rarity indicators, additive and multiplicative modifiers, persistent player modifiers.",
-      "Combat integration: damage stat, critical hits, defense reduction and health attribute bonus.",
-      "12 procedure blocks in the RPG Statistics toolbox category."
+      "Items with RPG statistics now show the reforge and statistic lines at the top of the tooltip, directly below the item name.",
+      "The default vanilla attribute lines (for example 'When in Main Hand: +7 Attack Damage') are hidden for items with RPG statistics. The rarity line stays at the bottom.",
+      "New HTML weapon designer (weapon-designer.html): customize a weapon with rarity names, colours, symbols and statistics and export it as a .rpgstats.json file.",
+      "New Items tab buttons: 'Import weapon design...' and 'Save weapon designer HTML...'.",
+      "Importing a weapon design adds its statistics, rarity and item definition to rpgstats/config.json and creates a real MCreator item (with texture, attack damage and attack speed), so it appears in the MCreator item list.",
+      "Statistics editor: shared 'Statistic to select' drop-down in the Statistics, Items, Reforges and Enchantments tabs."
     ]
   }
 }

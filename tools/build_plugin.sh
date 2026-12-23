@@ -52,6 +52,9 @@ cp plugin/src/main/resources/neoforge-1.21.1/generator.yaml "$STAGE/neoforge-1.2
 cp plugin/src/main/resources/neoforge-1.21.1/procedures/*.java.ftl "$STAGE/neoforge-1.21.1/procedures/"
 cp plugin/src/main/resources/neoforge-1.21.1/templates/rpgstats/rpgstats_data.java.ftl \
 	"$STAGE/neoforge-1.21.1/templates/rpgstats/rpgstats_data.java.ftl"
+mkdir -p "$STAGE/designer"
+cp "$ROOT/designer/weapon-designer.html" "$STAGE/designer/weapon-designer.html"
+cp "$ROOT/designer/weapon-designer.html" "$DIST/rpg-weapon-designer.html"
 
 echo "[3/4] Converting runtime sources to templates"
 for source in runtime/src/main/java/__PACKAGE__/rpgstats/*.java; do

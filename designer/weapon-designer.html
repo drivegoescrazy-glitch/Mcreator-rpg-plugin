@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RPG Weapon Designer — MCreator RPG Statistics</title>
+<style>
+  :root {
+    --bg: #14161b;
+    --panel: #1d2027;
+    --panel-2: #242832;
+    --line: #343a48;
+    --text: #e8eaf0;
+    --muted: #9aa3b5;
+    --accent: #5b8def;
+    --accent-2: #3f6fd1;
+    --danger: #e05d5d;
+    --ok: #4fc07a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  header {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #1b2030, #14161b);
+  }
+  header h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: .3px; }
+  header p { margin: 0; color: var(--muted); }
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(420px, 1.35fr) minmax(320px, 1fr);
+    gap: 18px;
+    padding: 18px 24px 64px;
+    align-items: start;
+  }
+  @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px 16px;
+    margin-bottom: 16px;
+  }
+  .panel h2 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: #c8d2ea;
+  }
+  .row { display: grid; grid-template-columns: 150px 1fr; gap: 8px 10px; align-items: center; margin-bottom: 8px; }
+  .row label { color: var(--muted); }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px 10px; margin-bottom: 8px; }
+  .grid-3 label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 3px; }
+  input[type=text], input[type=number], select {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 7px 9px;
+    font: inherit;
+  }
+  input[type=color] {
+    width: 100%;
+    height: 34px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 2px;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
+  button {
+    background: var(--accent);
+    color: #fff;
+    border: 0;
+    border-radius: 7px;
+    padding: 8px 14px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { background: var(--accent-2); }
+  button.secondary { background: var(--panel-2); border: 1px solid var(--line); color: var(--text); }
+  button.secondary:hover { background: #2e3442; }
+  button.danger { background: #5a2a2a; border: 1px solid #7a3a3a; color: #ffc9c9; }
+  button.small { padding: 4px 9px; font-size: 12px; font-weight: 500; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 6px 4px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .6px; font-weight: 600; }
+  td input[type=text], td input[type=number], td select { padding: 5px 7px; }
+  .rarity-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+  .rarity-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+  }
+  .rarity-item.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .rarity-item .name { flex: 1; font-weight: 700; cursor: pointer; }
+  .rarity-item input[type=color] { width: 44px; height: 28px; }
+  .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: middle; border: 1px solid #0006; }
+  .stat-card {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 9px 10px;
+    margin-bottom: 8px;
+    background: var(--panel-2);
+  }
+  .stat-card.off { opacity: .55; }
+  .stat-card .head { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+  .stat-card .head .title { flex: 1; font-weight: 600; }
+  .stat-fields { display: grid; grid-template-columns: 70px 1.4fr 56px 1fr 58px 58px 44px; gap: 6px; align-items: end; }
+  .stat-fields label { display: block; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 2px; }
+  .preview-wrap { position: sticky; top: 14px; }
+  .mc-tooltip {
+    background: #100010f2;
+    border: 2px solid #22056e;
+    border-radius: 4px;
+    padding: 10px 12px;
+    font-family: "Minecraft", "Consolas", "Courier New", monospace;
+    font-size: 15px;
+    line-height: 1.55;
+    box-shadow: 0 0 0 2px #100010, 0 10px 30px #0009;
+    min-height: 90px;
+    white-space: pre-wrap;
+  }
+  .mc-tooltip .tt-name { font-weight: 700; }
+  .mc-tooltip .tt-line { text-shadow: 2px 2px 0 #0008; }
+  .mc-tooltip .tt-bold { font-weight: 700; }
+  .mc-tooltip .tt-rarity { font-weight: 700; margin-top: 4px; }
+  .mc-tooltip .tt-hidden { color: #6b6b7a; font-style: italic; margin-top: 6px; font-size: 12px; }
+  #status { margin-top: 8px; font-size: 12px; min-height: 18px; }
+  #status.ok { color: var(--ok); }
+  #status.err { color: var(--danger); }
+  .file-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>RPG Weapon Designer</h1>
+  <p>Design a weapon with rarities, names and statistics, then export it and import it in MCreator with the <strong>RPG Statistics</strong> tab (Items &rarr; Import weapon design...).</p>
+</header>
+
+<div class="layout">
+  <div>
+    <div class="panel">
+      <h2>Weapon</h2>
+      <div class="row">
+        <label for="weaponName">Weapon name</label>
+        <input id="weaponName" type="text" value="Ember Blade" maxlength="64">
+      </div>
+      <div class="row">
+        <label for="registryName">Item ID</label>
+        <input id="registryName" type="text" value="ember_blade" maxlength="48">
+      </div>
+      <div class="hint">The item ID is the registry name (lowercase letters, digits and underscores). The MCreator item element is named after it, for example <span class="badge">EmberBlade</span>.</div>
+      <div class="grid-3" style="margin-top:10px">
+        <div>
+          <label for="category">Category</label>
+          <select id="category">
+            <option value="SWORD">SWORD</option>
+            <option value="AXE">AXE</option>
+            <option value="BOW">BOW</option>
+            <option value="CROSSBOW">CROSSBOW</option>
+            <option value="TOOL">TOOL</option>
+            <option value="ARMOR">ARMOR</option>
+            <option value="ACCESSORY">ACCESSORY</option>
+            <option value="OTHER">OTHER</option>
+          </select>
+        </div>
+        <div>
+          <label for="attackDamage">Attack damage</label>
+          <input id="attackDamage" type="number" step="0.1" min="0" value="8">
+        </div>
+        <div>
+          <label for="attackSpeed">Attack speed</label>
+          <input id="attackSpeed" type="number" step="0.1" min="0.1" value="1.6">
+        </div>
+      </div>
+      <div class="grid-3">
+        <div>
+          <label for="durability">Durability (0 = none)</label>
+          <input id="durability" type="number" step="1" min="0" value="1560">
+        </div>
+        <div>
+          <label for="createItem">Create MCreator item</label>
+          <select id="createItem">
+            <option value="true">Yes, add the item to MCreator</option>
+            <option value="false">No, only add the RPG statistics</option>
+          </select>
+        </div>
+        <div>
+          <label for="defaultReforge">Default reforge (optional)</label>
+          <input id="defaultReforge" type="text" placeholder="sharp" value="sharp">
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Rarity</h2>
+      <div class="rarity-list" id="rarityList"></div>
+      <div class="toolbar">
+        <input id="newRarityName" type="text" placeholder="New rarity name, for example MYTHIC" style="max-width:260px">
+        <input id="newRarityColor" type="color" value="#ff55ff" style="width:52px">
+        <button type="button" class="secondary" id="addRarityBtn">Add rarity</button>
+      </div>
+      <div class="hint">Click a rarity to select it for the weapon. Change the name, colour or order directly in the list. The rarity line is shown at the bottom of the item tooltip.</div>
+    </div>
+
+    <div class="panel">
+      <h2>Statistics</h2>
+      <div id="statList"></div>
+      <div class="toolbar">
+        <input id="newStatName" type="text" placeholder="New statistic name, for example Mana Regen" style="max-width:260px">
+        <input id="newStatSymbol" type="text" placeholder="Symbol" style="width:80px" maxlength="3">
+        <input id="newStatColor" type="color" value="#55ffff" style="width:52px">
+        <button type="button" class="secondary" id="addStatBtn">Add statistic</button>
+      </div>
+      <div class="hint">Tick a statistic to include it in the weapon. Values with <strong>Percent</strong> ticked are shown with % (50 means 50%). <strong>Order</strong> controls the line order on the tooltip (lower values come first).</div>
+    </div>
+
+    <div class="panel">
+      <h2>Export and import</h2>
+      <div class="file-row">
+        <button type="button" id="exportBtn">Export weapon file</button>
+        <button type="button" class="secondary" id="importBtn">Load design file...</button>
+        <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
+        <button type="button" class="secondary" id="resetBtn">Reset to defaults</button>
+      </div>
+      <div class="hint">Export saves a <code>.rpgstats.json</code> file. In MCreator open the workspace, select <strong>RPG Statistics</strong>, go to <strong>Items</strong> and click <strong>Import weapon design...</strong>, then choose the exported file. The plugin adds the statistics, rarity and item definition and creates the MCreator item (with texture, attack damage and attack speed). Then click <strong>Build</strong> in MCreator.</div>
+      <div id="status"></div>
+    </div>
+  </div>
+
+  <div class="preview-wrap">
+    <div class="panel">
+      <h2>Tooltip preview</h2>
+      <div class="mc-tooltip" id="preview"></div>
+      <div class="hint">The RPG statistics are shown at the top of the tooltip below the item name. The default vanilla attribute lines ("When in Main Hand...") are hidden for items with RPG statistics and the rarity line stays at the bottom.</div>
+    </div>
+    <div class="panel">
+      <h2>How it works in game</h2>
+      <ul style="margin:0; padding-left:18px; color:var(--muted)">
+        <li>The item name is coloured with the MCreator rarity colour.</li>
+        <li>Statistics are recalculated live from base stats, the active reforge, upgrades and enchantments.</li>
+        <li>The reforge line is shown above the statistics when the item has a reforge.</li>
+        <li>The rarity name is shown in the rarity colour at the bottom.</li>
+        <li>Attack damage and attack speed are used by the weapon when it is held.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const DEFAULT_RARITIES = [
+    { id: "COMMON", name: "COMMON", color: "#ffffff", order: 0 },
+    { id: "UNCOMMON", name: "UNCOMMON", color: "#55ff55", order: 10 },
+    { id: "RARE", name: "RARE", color: "#5555ff", order: 20 },
+    { id: "EPIC", name: "EPIC", color: "#aa00aa", order: 30 },
+    { id: "LEGENDARY", name: "LEGENDARY", color: "#ffaa00", order: 40 },
+    { id: "MYTHIC", name: "MYTHIC", color: "#ff55ff", order: 50 },
+    { id: "DIVINE", name: "DIVINE", color: "#55ffff", order: 60 },
+    { id: "SPECIAL", name: "SPECIAL", color: "#ff5555", order: 70 }
+  ];
+
+  const DEFAULT_STATS = [
+    { id: "damage", name: "Damage", symbol: "❁", color: "#ff5555", percent: false, decimals: 0, order: 10, description: "", enabled: true, value: 120 },
+    { id: "strength", name: "Strength", symbol: "❁", color: "#ff5555", percent: false, decimals: 0, order: 20, description: "", enabled: true, value: 50 },
+    { id: "crit_chance", name: "Crit Chance", symbol: "☣", color: "#5555ff", percent: true, decimals: 0, order: 30, description: "", enabled: true, value: 10 },
+    { id: "crit_damage", name: "Crit Damage", symbol: "☠", color: "#5555ff", percent: true, decimals: 0, order: 40, description: "", enabled: true, value: 35 },
+    { id: "defense", name: "Defense", symbol: "❈", color: "#55ff55", percent: false, decimals: 0, order: 50, description: "", enabled: false, value: 0 },
+    { id: "health", name: "Health", symbol: "❤", color: "#ff5555", percent: false, decimals: 0, order: 60, description: "", enabled: false, value: 0 },
+    { id: "intelligence", name: "Intelligence", symbol: "✎", color: "#55ffff", percent: false, decimals: 0, order: 70, description: "", enabled: false, value: 0 },
+    { id: "ferocity", name: "Ferocity", symbol: "⫽", color: "#ff5555", percent: false, decimals: 0, order: 80, description: "", enabled: false, value: 0 }
+  ];
+
+  let state = {
+    rarities: clone(DEFAULT_RARITIES),
+    activeRarityId: "LEGENDARY",
+    stats: clone(DEFAULT_STATS)
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  function clone(value) { return JSON.parse(JSON.stringify(value)); }
+
+  function escapeHtml(text) {
+    return String(text == null ? "" : text)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function normalizeColor(value, fallback) {
+    let text = String(value == null ? "" : value).trim();
+    if (!text.startsWith("#")) text = "#" + text;
+    return /^#[0-9a-fA-F]{6}$/.test(text) ? text.toLowerCase() : fallback;
+  }
+
+  function normalizeId(value, fallback) {
+    let text = String(value == null ? "" : value).trim().toLowerCase()
+      .replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "");
+    if (!text) text = fallback;
+    if (/^[0-9]/.test(text)) text = "r_" + text;
+    return text.slice(0, 48);
+  }
+
+  function registryNameFrom(name) {
+    const text = String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    let value = text || "rpg_weapon";
+    if (/^[0-9]/.test(value)) value = "item_" + value;
+    return value.slice(0, 48);
+  }
+
+  function activeRarity() {
+    let rarity = state.rarities.find((r) => r.id === state.activeRarityId);
+    if (!rarity) {
+      rarity = state.rarities[0] || { id: "COMMON", name: "COMMON", color: "#ffffff", order: 0 };
+      state.activeRarityId = rarity.id;
+    }
+    return rarity;
+  }
+
+  function formatNumber(value, decimals) {
+    const number = Number(value);
+    if (!isFinite(number)) return "0";
+    const places = Math.max(0, Math.min(3, parseInt(decimals, 10) || 0));
+    return number.toFixed(places);
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Rendering
+  // ---------------------------------------------------------------------------------------------------------------
+
+  function renderRarities() {
+    const container = $("rarityList");
+    container.innerHTML = "";
+    state.rarities.forEach((rarity, index) => {
+      const item = document.createElement("div");
+      item.className = "rarity-item" + (rarity.id === state.activeRarityId ? " active" : "");
+
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "activeRarity";
+      radio.checked = rarity.id === state.activeRarityId;
+      radio.title = "Use this rarity for the weapon";
+      radio.addEventListener("change", () => {
+        state.activeRarityId = rarity.id;
+        renderRarities();
+        renderPreview();
+      });
+
+      const name = document.createElement("input");
+      name.type = "text";
+      name.className = "name";
+      name.value = rarity.name;
+      name.maxLength = 32;
+      name.style.color = normalizeColor(rarity.color, "#ffffff");
+      name.style.fontWeight = "700";
+      name.addEventListener("input", () => {
+        rarity.name = name.value;
+        name.style.color = normalizeColor(rarity.color, "#ffffff");
+        renderPreview();
+      });
+
+      const color = document.createElement("input");
+      color.type = "color";
+      color.value = normalizeColor(rarity.color, "#ffffff").slice(0, 7);
+      color.title = "Rarity colour";
+      color.addEventListener("input", () => {
+        rarity.color = color.value;
+        name.style.color = color.value;
+        renderPreview();
+      });
+
+      const order = document.createElement("input");
+      order.type = "number";
+      order.value = rarity.order;
+      order.title = "Order";
+      order.style.width = "70px";
+      order.addEventListener("input", () => { rarity.order = parseInt(order.value, 10) || 0; });
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "danger small";
+      remove.textContent = "×";
+      remove.title = "Remove rarity";
+      remove.disabled = state.rarities.length <= 1;
+      remove.addEventListener("click", () => {
+        if (state.rarities.length <= 1) return;
+        state.rarities.splice(index, 1);
+        if (!state.rarities.find((r) => r.id === state.activeRarityId))
+          state.activeRarityId = state.rarities[0].id;
+        renderRarities();
+        renderPreview();
+      });
+
+      item.append(radio, name, color, order, remove);
+      container.appendChild(item);
+    });
+  }
+
+  function renderStats() {
+    const container = $("statList");
+    container.innerHTML = "";
+    state.stats.forEach((stat, index) => {
+      const card = document.createElement("div");
+      card.className = "stat-card" + (stat.enabled ? "" : " off");
+
+      const head = document.createElement("div");
+      head.className = "head";
+
+      const toggle = document.createElement("input");
+      toggle.type = "checkbox";
+      toggle.checked = !!stat.enabled;
+      toggle.title = "Include this statistic in the weapon";
+      toggle.addEventListener("change", () => {
+        stat.enabled = toggle.checked;
+        card.classList.toggle("off", !stat.enabled);
+        renderPreview();
+      });
+
+      const title = document.createElement("div");
+      title.className = "title";
+      title.innerHTML = '<span class="swatch" style="background:' + normalizeColor(stat.color, "#ffffff") + '"></span>'
+        + escapeHtml(stat.name) + ' <span class="badge">' + escapeHtml(stat.id) + '</span>';
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "danger small";
+      remove.textContent = "Remove";
+      remove.addEventListener("click", () => {
+        state.stats.splice(index, 1);
+        renderStats();
+        renderPreview();
+      });
+
+      head.append(toggle, title, remove);
+
+      const fields = document.createElement("div");
+      fields.className = "stat-fields";
+
+      fields.appendChild(field("Value", numberInput(stat.value, "0.1", (v) => { stat.value = v; renderPreview(); })));
+      fields.appendChild(field("Name", textInput(stat.name, 32, (v) => { stat.name = v; renderStats(); renderPreview(); })));
+      fields.appendChild(field("Symbol", textInput(stat.symbol, 3, (v) => { stat.symbol = v; renderPreview(); })));
+      fields.appendChild(field("Colour", colorInput(stat.color, (v) => { stat.color = v; renderStats(); renderPreview(); })));
+      fields.appendChild(field("Decimals", numberInput(stat.decimals, "1", (v) => {
+        stat.decimals = Math.max(0, Math.min(3, parseInt(v, 10) || 0)); renderPreview();
+      }, 0, 3)));
+      fields.appendChild(field("Order", numberInput(stat.order, "1", (v) => { stat.order = parseInt(v, 10) || 0; renderPreview(); })));
+
+      const percentLabel = document.createElement("label");
+      percentLabel.style.display = "flex";
+      percentLabel.style.flexDirection = "column";
+      percentLabel.style.alignItems = "center";
+      percentLabel.style.fontSize = "10px";
+      percentLabel.style.color = "var(--muted)";
+      percentLabel.style.textTransform = "uppercase";
+      percentLabel.textContent = "Percent";
+      const percent = document.createElement("input");
+      percent.type = "checkbox";
+      percent.checked = !!stat.percent;
+      percent.addEventListener("change", () => { stat.percent = percent.checked; renderPreview(); });
+      percentLabel.appendChild(percent);
+      fields.appendChild(percentLabel);
+
+      card.append(head, fields);
+      container.appendChild(card);
+    });
+  }
+
+  function field(labelText, input) {
+    const wrapper = document.createElement("div");
+    const label = document.createElement("label");
+    label.textContent = labelText;
+    wrapper.append(label, input);
+    return wrapper;
+  }
+
+  function textInput(value, maxLength, onInput) {
+    const input = document.createElement("input");
+    input.type = "text";
+    input.value = value == null ? "" : value;
+    input.maxLength = maxLength;
+    input.addEventListener("input", () => onInput(input.value));
+    return input;
+  }
+
+  function numberInput(value, step, onInput, min, max) {
+    const input = document.createElement("input");
+    input.type = "number";
+    input.step = step;
+    if (min != null) input.min = min;
+    if (max != null) input.max = max;
+    input.value = value;
+    input.addEventListener("input", () => onInput(input.value));
+    return input;
+  }
+
+  function colorInput(value, onInput) {
+    const input = document.createElement("input");
+    input.type = "color";
+    input.value = normalizeColor(value, "#ffffff").slice(0, 7);
+    input.addEventListener("input", () => onInput(input.value));
+    return input;
+  }
+
+  function renderPreview() {
+    const preview = $("preview");
+    const rarity = activeRarity();
+    const name = $("weaponName").value || "Weapon";
+    const parts = [];
+    parts.push('<div class="tt-name" style="color:' + normalizeColor(rarity.color, "#ffffff") + '">'
+      + escapeHtml(name) + "</div>");
+
+    const reforge = $("defaultReforge").value.trim();
+    if (reforge) {
+      const reforgeName = reforge.charAt(0).toUpperCase() + reforge.slice(1);
+      parts.push('<div class="tt-line tt-bold" style="color:#ffffff">✦ ' + escapeHtml(reforgeName) + "</div>");
+    }
+
+    const active = state.stats.filter((s) => s.enabled && Number(s.value) !== 0)
+      .slice().sort((a, b) => (a.order - b.order) || String(a.id).localeCompare(String(b.id)));
+    active.forEach((stat) => {
+      const symbol = (stat.symbol || "").trim();
+      const line = (symbol ? symbol + " " : "") + stat.name + ": " + formatNumber(stat.value, stat.decimals)
+        + (stat.percent ? "%" : "");
+      parts.push('<div class="tt-line" style="color:' + normalizeColor(stat.color, "#ffffff") + '">'
+        + escapeHtml(line) + "</div>");
+    });
+
+    parts.push('<div class="tt-rarity" style="color:' + normalizeColor(rarity.color, "#ffffff") + '">'
+      + escapeHtml(rarity.name) + "</div>");
+    preview.innerHTML = parts.join("");
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Export / import
+  // ---------------------------------------------------------------------------------------------------------------
+
+  function buildDesign() {
+    const rarity = activeRarity();
+    const itemStats = {};
+    state.stats.forEach((stat) => {
+      if (!stat.enabled) return;
+      const value = Number(stat.value);
+      if (!isFinite(value)) return;
+      itemStats[stat.id] = value;
+    });
+
+    const name = ($("weaponName").value || "").trim() || "RPG Weapon";
+    let registryName = normalizeId($("registryName").value, "");
+    if (!registryName) registryName = registryNameFrom(name);
+
+    const durability = Math.max(0, Math.round(Number($("durability").value) || 0));
+    const attackDamage = Number($("attackDamage").value);
+    const attackSpeed = Number($("attackSpeed").value);
+
+    return {
+      format: "rpgstats-designer",
+      version: 1,
+      stats: state.stats.map((stat) => ({
+        id: stat.id,
+        name: stat.name,
+        symbol: stat.symbol || "",
+        color: normalizeColor(stat.color, "#ffffff"),
+        percent: !!stat.percent,
+        decimals: Math.max(0, Math.min(3, parseInt(stat.decimals, 10) || 0)),
+        order: parseInt(stat.order, 10) || 0,
+        description: stat.description || ""
+      })),
+      items: [{
+        name: name,
+        registryName: registryName,
+        createItem: $("createItem").value !== "false",
+        category: $("category").value,
+        rarity: {
+          id: rarity.id,
+          name: rarity.name || rarity.id,
+          color: normalizeColor(rarity.color, "#ffffff"),
+          order: parseInt(rarity.order, 10) || 0
+        },
+        attackDamage: isFinite(attackDamage) ? attackDamage : 4,
+        attackSpeed: isFinite(attackSpeed) ? attackSpeed : 1.6,
+        durability: durability,
+        defaultReforge: $("defaultReforge").value.trim().toLowerCase(),
+        stats: itemStats
+      }]
+    };
+  }
+
+  function setStatus(text, kind) {
+    const status = $("status");
+    status.textContent = text || "";
+    status.className = kind || "";
+  }
+
+  function exportDesign() {
+    try {
+      const design = buildDesign();
+      const json = JSON.stringify(design, null, 2);
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = design.items[0].registryName + ".rpgstats.json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus("Exported " + link.download + ". Import it in MCreator under RPG Statistics → Items → Import weapon design...", "ok");
+    } catch (error) {
+      setStatus("Export failed: " + error.message, "err");
+    }
+  }
+
+  function loadDesign(design) {
+    if (!design || design.format !== "rpgstats-designer") {
+      throw new Error("This is not an RPG Weapon Designer file (missing format 'rpgstats-designer').");
+    }
+    if (!Array.isArray(design.items) || design.items.length === 0)
+      throw new Error("The file contains no items.");
+    const item = design.items[0];
+
+    if (Array.isArray(design.stats) && design.stats.length > 0) {
+      const existing = {};
+      state.stats.forEach((stat) => { existing[stat.id] = stat; });
+      const merged = [];
+      design.stats.forEach((stat) => {
+        const id = normalizeId(stat.id || stat.name, "stat");
+        const base = existing[id] || { enabled: false, value: 0, description: stat.description || "" };
+        merged.push({
+          id: id,
+          name: stat.name || id,
+          symbol: stat.symbol || "",
+          color: normalizeColor(stat.color, "#ffffff"),
+          percent: !!stat.percent,
+          decimals: Math.max(0, Math.min(3, parseInt(stat.decimals, 10) || 0)),
+          order: parseInt(stat.order, 10) || 0,
+          description: stat.description || base.description || "",
+          enabled: false,
+          value: Number(base.value) || 0
+        });
+      });
+      // keep stats from the designer that are not in the file (for example a newly added custom stat)
+      state.stats.forEach((stat) => {
+        if (!merged.find((m) => m.id === stat.id)) merged.push(stat);
+      });
+      state.stats = merged;
+    }
+
+    const itemStats = (item.stats && typeof item.stats === "object") ? item.stats : {};
+    state.stats.forEach((stat) => {
+      if (Object.prototype.hasOwnProperty.call(itemStats, stat.id)) {
+        stat.enabled = true;
+        stat.value = Number(itemStats[stat.id]) || 0;
+      } else {
+        stat.enabled = false;
+      }
+    });
+
+    if (item.rarity) {
+      const rarityId = normalizeId(typeof item.rarity === "string" ? item.rarity : (item.rarity.id || item.rarity.name), "");
+      const rarityName = typeof item.rarity === "string" ? item.rarity : (item.rarity.name || rarityId);
+      const rarityColor = typeof item.rarity === "string" ? "#ffffff" : normalizeColor(item.rarity.color, "#ffffff");
+      const rarityOrder = typeof item.rarity === "string" ? 0 : (parseInt(item.rarity.order, 10) || 0);
+      let rarity = state.rarities.find((r) => r.id === rarityId);
+      if (!rarity) {
+        rarity = { id: rarityId, name: rarityName, color: rarityColor, order: rarityOrder };
+        state.rarities.push(rarity);
+      } else {
+        rarity.name = rarityName;
+        rarity.color = rarityColor;
+      }
+      state.activeRarityId = rarity.id;
+    }
+
+    $("weaponName").value = item.name || "RPG Weapon";
+    $("registryName").value = item.registryName || registryNameFrom(item.name || "rpg_weapon");
+    if (item.category) {
+      const select = $("category");
+      if (!Array.from(select.options).some((o) => o.value === item.category)) {
+        const option = document.createElement("option");
+        option.value = item.category;
+        option.textContent = item.category;
+        select.appendChild(option);
+      }
+      select.value = item.category;
+    }
+    if (typeof item.attackDamage === "number") $("attackDamage").value = item.attackDamage;
+    if (typeof item.attackSpeed === "number") $("attackSpeed").value = item.attackSpeed;
+    if (typeof item.durability === "number") $("durability").value = item.durability;
+    $("createItem").value = item.createItem === false ? "false" : "true";
+    $("defaultReforge").value = item.defaultReforge || "";
+
+    renderRarities();
+    renderStats();
+    renderPreview();
+  }
+
+  function resetDesign() {
+    state = {
+      rarities: clone(DEFAULT_RARITIES),
+      activeRarityId: "LEGENDARY",
+      stats: clone(DEFAULT_STATS)
+    };
+    $("weaponName").value = "Ember Blade";
+    $("registryName").value = "ember_blade";
+    $("category").value = "SWORD";
+    $("attackDamage").value = "8";
+    $("attackSpeed").value = "1.6";
+    $("durability").value = "1560";
+    $("createItem").value = "true";
+    $("defaultReforge").value = "sharp";
+    renderRarities();
+    renderStats();
+    renderPreview();
+    setStatus("Reset to defaults.", "");
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Events
+  // ---------------------------------------------------------------------------------------------------------------
+
+  function bind() {
+    ["weaponName", "attackDamage", "attackSpeed", "durability", "defaultReforge"].forEach((id) => {
+      $(id).addEventListener("input", renderPreview);
+    });
+
+    $("weaponName").addEventListener("input", () => {
+      const registry = $("registryName");
+      if (registry.dataset.edited !== "true")
+        registry.value = registryNameFrom($("weaponName").value);
+    });
+    $("registryName").addEventListener("input", () => {
+      $("registryName").dataset.edited = "true";
+    });
+    $("registryName").addEventListener("blur", () => {
+      $("registryName").value = normalizeId($("registryName").value, registryNameFrom($("weaponName").value));
+    });
+
+    $("addRarityBtn").addEventListener("click", () => {
+      const nameInput = $("newRarityName");
+      const rawName = nameInput.value.trim();
+      if (!rawName) { setStatus("Type a rarity name first.", "err"); return; }
+      let id = rawName.toUpperCase().replace(/[^A-Z0-9_]+/g, "_").replace(/^_+|_+$/g, "") || "RARITY";
+      let unique = id;
+      let suffix = 2;
+      while (state.rarities.find((r) => r.id === unique)) unique = id + "_" + (suffix++);
+      const maxOrder = state.rarities.reduce((max, r) => Math.max(max, Number(r.order) || 0), 0);
+      state.rarities.push({
+        id: unique,
+        name: rawName,
+        color: normalizeColor($("newRarityColor").value, "#ffffff"),
+        order: maxOrder + 10
+      });
+      state.activeRarityId = unique;
+      nameInput.value = "";
+      renderRarities();
+      renderPreview();
+      setStatus("Rarity '" + rawName + "' added and selected.", "ok");
+    });
+
+    $("addStatBtn").addEventListener("click", () => {
+      const nameInput = $("newStatName");
+      const rawName = nameInput.value.trim();
+      if (!rawName) { setStatus("Type a statistic name first.", "err"); return; }
+      const baseId = registryNameFrom(rawName);
+      let id = baseId;
+      let suffix = 2;
+      while (state.stats.find((s) => s.id === id)) id = baseId + "_" + (suffix++);
+      const maxOrder = state.stats.reduce((max, s) => Math.max(max, Number(s.order) || 0), 0);
+      state.stats.push({
+        id: id,
+        name: rawName,
+        symbol: $("newStatSymbol").value.trim(),
+        color: normalizeColor($("newStatColor").value, "#ffffff"),
+        percent: false,
+        decimals: 0,
+        order: maxOrder + 10,
+        description: "",
+        enabled: true,
+        value: 0
+      });
+      nameInput.value = "";
+      $("newStatSymbol").value = "";
+      renderStats();
+      renderPreview();
+      setStatus("Statistic '" + rawName + "' added.", "ok");
+    });
+
+    $("exportBtn").addEventListener("click", exportDesign);
+    $("resetBtn").addEventListener("click", resetDesign);
+    $("importBtn").addEventListener("click", () => $("fileInput").click());
+    $("fileInput").addEventListener("change", (event) => {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          loadDesign(JSON.parse(String(reader.result)));
+          setStatus("Loaded design file '" + file.name + "'.", "ok");
+        } catch (error) {
+          setStatus("Could not load the file: " + error.message, "err");
+        }
+      };
+      reader.onerror = () => setStatus("Could not read the file.", "err");
+      reader.readAsText(file);
+    });
+  }
+
+  bind();
+  renderRarities();
+  renderStats();
+  renderPreview();
+})();
+</script>
+</body>
+</html>
