@@ -2,7 +2,7 @@
 
 ## Generated files
 
-When MCreator builds a NeoForge 1.21.1 workspace, the plugin's `neoforge-1.21.1/generator.yaml` adds eight base templates. They generate into `<package>/rpgstats/` of the mod:
+When MCreator builds a NeoForge 1.21.1 workspace, the plugin's `neoforge-1.21.1/generator.yaml` adds nine base templates. They generate into `<package>/rpgstats/` of the mod:
 
 | File | Purpose |
 | --- | --- |
@@ -14,6 +14,7 @@ When MCreator builds a NeoForge 1.21.1 workspace, the plugin's `neoforge-1.21.1/
 | `RpgTooltips.java` | Builds coloured tooltip lines for an item stack: `buildTopLines` (reforge and stats), `buildRarityLine` (rarity line) and `buildLines` (top lines followed by the rarity line). |
 | `RpgStatsRegistry.java` | Registers the `player_modifiers` data attachment via `RegisterEvent`. |
 | `RpgStatsEvents.java` | NeoForge event handlers: `ItemTooltipEvent` (puts the stats at the top, hides the vanilla attribute lines, keeps the rarity line at the bottom), `PlayerTickEvent.Post` (health attribute), `LivingIncomingDamageEvent` (combat). |
+| `RpgClientEvents.java` | Client-only NeoForge event handler (`RenderTooltipEvent.GatherComponents`) that removes the creative inventory tab name lines (blue lines such as `Combat`) from the tooltips of items with RPG statistics. |
 
 `RpgStatsData.java` content is substituted by the plugin's `ModifyTemplateResultEvent` listener from `<workspace>/rpgstats/config.json`. The bundled template `neoforge-1.21.1/templates/rpgstats/rpgstats_data.java.ftl` contains a compilable empty fallback data class that is used only if the plugin listener cannot read the configuration.
 
@@ -52,6 +53,8 @@ All lines are literal `Component.literal(...)` values with explicit RGB colours 
 3. It clears the event tooltip and writes: item name, the top lines from `buildTopLines`, the remaining vanilla lines (for example enchantments), and finally the rarity line from `buildRarityLine`.
 
 Items without a definition in `items` are ignored, so they keep the normal vanilla tooltip with their attribute lines. A thread-local guard prevents the rebuilt tooltip call from re-entering the listener.
+
+In the creative inventory search tab, Minecraft adds the names of the creative inventory tabs that contain the hovered item (blue lines such as `Combat`) to the tooltip after `ItemTooltipEvent`. `RpgClientEvents.onGatherTooltipComponents(RenderTooltipEvent.GatherComponents)` removes those lines for items with RPG statistics: an element is removed when it is a component with the display name of a creative tab (from `CreativeModeTabs.allTabs()`) and the blue legacy colour. Other lines (statistic lines, the item name, enchantment lines, the rarity line and any other blue line that is not a tab name) are kept. The helper `RpgClientEvents.isCreativeTabLine(FormattedText, TextColor, Set<String>)` contains the match rule.
 
 Example built lines from the server verification (diamond sword, Fierce reforge, Sharpness I, additive and multiplicative upgrades, `showRarityLine = true`):
 

@@ -17,3 +17,5 @@ base_templates:
     name: "@SRCROOT/@BASEPACKAGEPATH/rpgstats/RpgTooltips.java"
   - template: rpgstats/RpgStatsEvents.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/rpgstats/RpgStatsEvents.java"
+  - template: rpgstats/RpgClientEvents.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/rpgstats/RpgClientEvents.java"

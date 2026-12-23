@@ -148,6 +148,14 @@ public final class DesignApplier {
 			if (existed)
 				result.warnings.add("Weapon " + label + ": the existing definition of " + itemId + " was updated.");
 
+			// 6) vanilla Minecraft texture (optional)
+			String texture = WeaponDesign.normalizeTexture(spec.texture);
+			if (!texture.isEmpty() && !texture.matches("[a-z0-9_]+")) {
+				result.warnings.add("Weapon " + label + ": texture '" + spec.texture
+						+ "' is not a vanilla Minecraft item texture name and was ignored. A generated icon is used instead.");
+				texture = "";
+			}
+
 			ItemSpec normalized = copySpec(spec);
 			normalized.registryName = registryName;
 			normalized.name = spec.name == null || spec.name.isBlank() ? registryName : spec.name.trim();
@@ -155,6 +163,7 @@ public final class DesignApplier {
 			normalized.rarity.id = rarityId;
 			normalized.rarity.name = rarity.name;
 			normalized.rarity.color = rarity.color;
+			normalized.texture = texture;
 			result.items.add(new ImportedItem(itemId, elementName(registryName), normalized));
 		}
 
@@ -176,6 +185,7 @@ public final class DesignApplier {
 		copy.attackSpeed = source.attackSpeed;
 		copy.durability = source.durability;
 		copy.defaultReforge = source.defaultReforge;
+		copy.texture = source.texture;
 		copy.stats.putAll(source.stats);
 		return copy;
 	}

@@ -54,7 +54,7 @@ Buttons for the HTML weapon designer:
 
 An item only gets tooltip lines and stats when it has a definition in this tab. Items not listed here are ignored by the runtime.
 
-In game, items with a definition show the reforge line and the statistic lines at the top of the tooltip, directly below the item name. The default vanilla attribute lines (`When in Main Hand: ...` and similar) are hidden for these items. The rarity line, when enabled, is shown at the bottom of the tooltip.
+In game, items with a definition show the reforge line and the statistic lines at the top of the tooltip, directly below the item name. The default vanilla attribute lines (`When in Main Hand: ...` and similar) are hidden for these items. The creative inventory tab names (blue lines such as `Combat`) are also removed from their tooltips. The rarity line, when enabled, is shown at the bottom of the tooltip.
 
 ## Reforges tab
 

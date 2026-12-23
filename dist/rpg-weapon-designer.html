@@ -207,6 +207,137 @@
           <input id="defaultReforge" type="text" placeholder="sharp" value="sharp">
         </div>
       </div>
+      <div class="row">
+        <label for="textureMode">Texture</label>
+        <select id="textureMode">
+          <option value="generated">Generated icon (rarity colour)</option>
+          <option value="vanilla">Vanilla Minecraft texture</option>
+        </select>
+      </div>
+      <div id="vanillaTextureRow">
+        <div class="row">
+          <label for="vanillaTexture">Vanilla texture</label>
+          <select id="vanillaTexture">
+            <optgroup label="Swords">
+              <option value="wooden_sword">Wooden Sword (wooden_sword)</option>
+              <option value="stone_sword">Stone Sword (stone_sword)</option>
+              <option value="iron_sword">Iron Sword (iron_sword)</option>
+              <option value="golden_sword">Golden Sword (golden_sword)</option>
+              <option value="diamond_sword">Diamond Sword (diamond_sword)</option>
+              <option value="netherite_sword">Netherite Sword (netherite_sword)</option>
+            </optgroup>
+            <optgroup label="Axes">
+              <option value="wooden_axe">Wooden Axe (wooden_axe)</option>
+              <option value="stone_axe">Stone Axe (stone_axe)</option>
+              <option value="iron_axe">Iron Axe (iron_axe)</option>
+              <option value="golden_axe">Golden Axe (golden_axe)</option>
+              <option value="diamond_axe">Diamond Axe (diamond_axe)</option>
+              <option value="netherite_axe">Netherite Axe (netherite_axe)</option>
+            </optgroup>
+            <optgroup label="Pickaxes">
+              <option value="wooden_pickaxe">Wooden Pickaxe (wooden_pickaxe)</option>
+              <option value="stone_pickaxe">Stone Pickaxe (stone_pickaxe)</option>
+              <option value="iron_pickaxe">Iron Pickaxe (iron_pickaxe)</option>
+              <option value="golden_pickaxe">Golden Pickaxe (golden_pickaxe)</option>
+              <option value="diamond_pickaxe">Diamond Pickaxe (diamond_pickaxe)</option>
+              <option value="netherite_pickaxe">Netherite Pickaxe (netherite_pickaxe)</option>
+            </optgroup>
+            <optgroup label="Shovels">
+              <option value="wooden_shovel">Wooden Shovel (wooden_shovel)</option>
+              <option value="stone_shovel">Stone Shovel (stone_shovel)</option>
+              <option value="iron_shovel">Iron Shovel (iron_shovel)</option>
+              <option value="golden_shovel">Golden Shovel (golden_shovel)</option>
+              <option value="diamond_shovel">Diamond Shovel (diamond_shovel)</option>
+              <option value="netherite_shovel">Netherite Shovel (netherite_shovel)</option>
+            </optgroup>
+            <optgroup label="Hoes">
+              <option value="wooden_hoe">Wooden Hoe (wooden_hoe)</option>
+              <option value="stone_hoe">Stone Hoe (stone_hoe)</option>
+              <option value="iron_hoe">Iron Hoe (iron_hoe)</option>
+              <option value="golden_hoe">Golden Hoe (golden_hoe)</option>
+              <option value="diamond_hoe">Diamond Hoe (diamond_hoe)</option>
+              <option value="netherite_hoe">Netherite Hoe (netherite_hoe)</option>
+            </optgroup>
+            <optgroup label="Ranged and combat">
+              <option value="bow">Bow (bow)</option>
+              <option value="crossbow">Crossbow (crossbow)</option>
+              <option value="trident">Trident (trident)</option>
+              <option value="mace">Mace (mace)</option>
+              <option value="shield">Shield (shield)</option>
+              <option value="arrow">Arrow (arrow)</option>
+              <option value="spectral_arrow">Spectral Arrow (spectral_arrow)</option>
+            </optgroup>
+            <optgroup label="Armor">
+              <option value="leather_helmet">Leather Helmet (leather_helmet)</option>
+              <option value="leather_chestplate">Leather Chestplate (leather_chestplate)</option>
+              <option value="leather_leggings">Leather Leggings (leather_leggings)</option>
+              <option value="leather_boots">Leather Boots (leather_boots)</option>
+              <option value="chainmail_helmet">Chainmail Helmet (chainmail_helmet)</option>
+              <option value="chainmail_chestplate">Chainmail Chestplate (chainmail_chestplate)</option>
+              <option value="chainmail_leggings">Chainmail Leggings (chainmail_leggings)</option>
+              <option value="chainmail_boots">Chainmail Boots (chainmail_boots)</option>
+              <option value="iron_helmet">Iron Helmet (iron_helmet)</option>
+              <option value="iron_chestplate">Iron Chestplate (iron_chestplate)</option>
+              <option value="iron_leggings">Iron Leggings (iron_leggings)</option>
+              <option value="iron_boots">Iron Boots (iron_boots)</option>
+              <option value="golden_helmet">Golden Helmet (golden_helmet)</option>
+              <option value="golden_chestplate">Golden Chestplate (golden_chestplate)</option>
+              <option value="golden_leggings">Golden Leggings (golden_leggings)</option>
+              <option value="golden_boots">Golden Boots (golden_boots)</option>
+              <option value="diamond_helmet">Diamond Helmet (diamond_helmet)</option>
+              <option value="diamond_chestplate">Diamond Chestplate (diamond_chestplate)</option>
+              <option value="diamond_leggings">Diamond Leggings (diamond_leggings)</option>
+              <option value="diamond_boots">Diamond Boots (diamond_boots)</option>
+              <option value="netherite_helmet">Netherite Helmet (netherite_helmet)</option>
+              <option value="netherite_chestplate">Netherite Chestplate (netherite_chestplate)</option>
+              <option value="netherite_leggings">Netherite Leggings (netherite_leggings)</option>
+              <option value="netherite_boots">Netherite Boots (netherite_boots)</option>
+              <option value="turtle_helmet">Turtle Shell (turtle_helmet)</option>
+              <option value="elytra">Elytra (elytra)</option>
+            </optgroup>
+            <optgroup label="Tools and items">
+              <option value="fishing_rod">Fishing Rod (fishing_rod)</option>
+              <option value="shears">Shears (shears)</option>
+              <option value="flint_and_steel">Flint and Steel (flint_and_steel)</option>
+              <option value="brush">Brush (brush)</option>
+              <option value="spyglass">Spyglass (spyglass)</option>
+              <option value="compass">Compass (compass)</option>
+              <option value="clock">Clock (clock)</option>
+              <option value="stick">Stick (stick)</option>
+              <option value="blaze_rod">Blaze Rod (blaze_rod)</option>
+              <option value="bone">Bone (bone)</option>
+              <option value="ender_pearl">Ender Pearl (ender_pearl)</option>
+              <option value="fire_charge">Fire Charge (fire_charge)</option>
+              <option value="snowball">Snowball (snowball)</option>
+              <option value="slime_ball">Slimeball (slime_ball)</option>
+              <option value="heart_of_the_sea">Heart of the Sea (heart_of_the_sea)</option>
+              <option value="nether_star">Nether Star (nether_star)</option>
+              <option value="diamond">Diamond (diamond)</option>
+              <option value="emerald">Emerald (emerald)</option>
+              <option value="gold_ingot">Gold Ingot (gold_ingot)</option>
+              <option value="iron_ingot">Iron Ingot (iron_ingot)</option>
+              <option value="netherite_ingot">Netherite Ingot (netherite_ingot)</option>
+              <option value="apple">Apple (apple)</option>
+              <option value="golden_apple">Golden Apple (golden_apple)</option>
+              <option value="enchanted_golden_apple">Enchanted Golden Apple (enchanted_golden_apple)</option>
+              <option value="bread">Bread (bread)</option>
+              <option value="cooked_beef">Steak (cooked_beef)</option>
+              <option value="potion">Potion (potion)</option>
+              <option value="experience_bottle">Bottle o' Enchanting (experience_bottle)</option>
+              <option value="totem_of_undying">Totem of Undying (totem_of_undying)</option>
+              <option value="prismarine_shard">Prismarine Shard (prismarine_shard)</option>
+              <option value="amethyst_shard">Amethyst Shard (amethyst_shard)</option>
+              <option value="echo_shard">Echo Shard (echo_shard)</option>
+              <option value="netherite_scrap">Netherite Scrap (netherite_scrap)</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="row">
+          <label for="vanillaTextureCustom">Other vanilla item ID</label>
+          <input id="vanillaTextureCustom" type="text" placeholder="for example golden_sword or minecraft:nether_star" maxlength="64">
+        </div>
+      </div>
+      <div class="hint" id="textureHint"></div>
     </div>
 
     <div class="panel">
@@ -240,7 +371,7 @@
         <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
         <button type="button" class="secondary" id="resetBtn">Reset to defaults</button>
       </div>
-      <div class="hint">Export saves a <code>.rpgstats.json</code> file. In MCreator open the workspace, select <strong>RPG Statistics</strong>, go to <strong>Items</strong> and click <strong>Import weapon design...</strong>, then choose the exported file. The plugin adds the statistics, rarity and item definition and creates the MCreator item (with texture, attack damage and attack speed). Then click <strong>Build</strong> in MCreator.</div>
+      <div class="hint">Export saves a <code>.rpgstats.json</code> file. In MCreator open the workspace, select <strong>RPG Statistics</strong>, go to <strong>Items</strong> and click <strong>Import weapon design...</strong>, then choose the exported file. The plugin adds the statistics, rarity and item definition and creates the MCreator item (with texture, attack damage and attack speed). When <strong>Vanilla Minecraft texture</strong> is selected, the item uses that Minecraft texture directly and no texture file is added. Then click <strong>Build</strong> in MCreator.</div>
       <div id="status"></div>
     </div>
   </div>
@@ -259,6 +390,8 @@
         <li>The reforge line is shown above the statistics when the item has a reforge.</li>
         <li>The rarity name is shown in the rarity colour at the bottom.</li>
         <li>Attack damage and attack speed are used by the weapon when it is held.</li>
+        <li>A vanilla Minecraft texture (for example <code>minecraft:item/diamond_sword</code>) can be used instead of a generated icon. No texture file is added to the workspace.</li>
+        <li>Creative inventory tab names are removed from the tooltip of items with RPG statistics.</li>
       </ul>
     </div>
   </div>
@@ -293,7 +426,9 @@
   let state = {
     rarities: clone(DEFAULT_RARITIES),
     activeRarityId: "LEGENDARY",
-    stats: clone(DEFAULT_STATS)
+    stats: clone(DEFAULT_STATS),
+    textureMode: "generated",
+    vanillaTexture: "diamond_sword"
   };
 
   const $ = (id) => document.getElementById(id);
@@ -326,6 +461,35 @@
     let value = text || "rpg_weapon";
     if (/^[0-9]/.test(value)) value = "item_" + value;
     return value.slice(0, 48);
+  }
+
+  function normalizeVanillaTexture(value) {
+    let text = String(value == null ? "" : value).trim().toLowerCase();
+    if (text.startsWith("minecraft:")) text = text.slice("minecraft:".length);
+    if (text.startsWith("item/")) text = text.slice("item/".length);
+    return text.replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 64);
+  }
+
+  function currentVanillaTexture() {
+    const custom = normalizeVanillaTexture($("vanillaTextureCustom").value);
+    if (custom) return custom;
+    return normalizeVanillaTexture($("vanillaTexture").value) || "diamond_sword";
+  }
+
+  function updateTextureUi() {
+    const vanilla = state.textureMode === "vanilla";
+    $("vanillaTextureRow").style.display = vanilla ? "" : "none";
+    const hint = $("textureHint");
+    if (!vanilla) {
+      hint.textContent = "A 16x16 icon in the rarity colour is generated and added to the workspace item textures.";
+      return;
+    }
+    hint.innerHTML = "The item uses the vanilla Minecraft texture <span class=\"badge\">minecraft:item/"
+      + escapeHtml(currentVanillaTexture())
+      + "</span>. No texture file is added to the workspace. Vanilla model: "
+      + (/^(wooden|stone|iron|golden|diamond|netherite)_(sword|axe|pickaxe|shovel|hoe)$/.test(currentVanillaTexture())
+        || ["trident", "stick", "blaze_rod", "fishing_rod"].includes(currentVanillaTexture())
+        ? "held like a tool (handheld)." : "flat icon (generated).");
   }
 
   function activeRarity() {
@@ -600,6 +764,7 @@
         attackSpeed: isFinite(attackSpeed) ? attackSpeed : 1.6,
         durability: durability,
         defaultReforge: $("defaultReforge").value.trim().toLowerCase(),
+        texture: state.textureMode === "vanilla" ? "minecraft:" + currentVanillaTexture() : "",
         stats: itemStats
       }]
     };
@@ -709,6 +874,22 @@
     $("createItem").value = item.createItem === false ? "false" : "true";
     $("defaultReforge").value = item.defaultReforge || "";
 
+    const texture = normalizeVanillaTexture(typeof item.texture === "string" ? item.texture : "");
+    $("vanillaTextureCustom").value = "";
+    if (texture) {
+      state.textureMode = "vanilla";
+      const select = $("vanillaTexture");
+      if (Array.from(select.options).some((o) => o.value === texture)) {
+        select.value = texture;
+      } else {
+        $("vanillaTextureCustom").value = texture;
+      }
+    } else {
+      state.textureMode = "generated";
+    }
+    $("textureMode").value = state.textureMode;
+    updateTextureUi();
+
     renderRarities();
     renderStats();
     renderPreview();
@@ -718,7 +899,9 @@
     state = {
       rarities: clone(DEFAULT_RARITIES),
       activeRarityId: "LEGENDARY",
-      stats: clone(DEFAULT_STATS)
+      stats: clone(DEFAULT_STATS),
+      textureMode: "generated",
+      vanillaTexture: "diamond_sword"
     };
     $("weaponName").value = "Ember Blade";
     $("registryName").value = "ember_blade";
@@ -728,6 +911,10 @@
     $("durability").value = "1560";
     $("createItem").value = "true";
     $("defaultReforge").value = "sharp";
+    $("textureMode").value = "generated";
+    $("vanillaTexture").value = "diamond_sword";
+    $("vanillaTextureCustom").value = "";
+    updateTextureUi();
     renderRarities();
     renderStats();
     renderPreview();
@@ -806,6 +993,15 @@
     });
 
     $("exportBtn").addEventListener("click", exportDesign);
+    $("textureMode").addEventListener("change", () => {
+      state.textureMode = $("textureMode").value === "vanilla" ? "vanilla" : "generated";
+      updateTextureUi();
+    });
+    $("vanillaTexture").addEventListener("change", () => {
+      state.vanillaTexture = $("vanillaTexture").value;
+      updateTextureUi();
+    });
+    $("vanillaTextureCustom").addEventListener("input", updateTextureUi);
     $("resetBtn").addEventListener("click", resetDesign);
     $("importBtn").addEventListener("click", () => $("fileInput").click());
     $("fileInput").addEventListener("change", (event) => {
@@ -827,6 +1023,8 @@
   }
 
   bind();
+  $("textureMode").value = state.textureMode;
+  updateTextureUi();
   renderRarities();
   renderStats();
   renderPreview();

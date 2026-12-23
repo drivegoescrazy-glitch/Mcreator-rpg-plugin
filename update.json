@@ -1,13 +1,12 @@
 {
   "rpg_stats": {
-    "latest": "1.1.0",
+    "latest": "1.2.0",
     "changes": [
-      "Items with RPG statistics now show the reforge and statistic lines at the top of the tooltip, directly below the item name.",
-      "The default vanilla attribute lines (for example 'When in Main Hand: +7 Attack Damage') are hidden for items with RPG statistics. The rarity line stays at the bottom.",
-      "New HTML weapon designer (weapon-designer.html): customize a weapon with rarity names, colours, symbols and statistics and export it as a .rpgstats.json file.",
-      "New Items tab buttons: 'Import weapon design...' and 'Save weapon designer HTML...'.",
-      "Importing a weapon design adds its statistics, rarity and item definition to rpgstats/config.json and creates a real MCreator item (with texture, attack damage and attack speed), so it appears in the MCreator item list.",
-      "Statistics editor: shared 'Statistic to select' drop-down in the Statistics, Items, Reforges and Enchantments tabs."
+      "Weapon designer: new Texture option. Select a vanilla Minecraft texture (for example diamond_sword) or type any vanilla item ID. The created MCreator item uses that vanilla texture (minecraft:item/<texture>) and no texture file is added to the workspace.",
+      "Generated icons in the rarity colour are still available when no vanilla texture is selected.",
+      "Vanilla swords, axes and tools with a vanilla texture use the handheld item model, so they look like the vanilla item in hand.",
+      "Creative inventory tab names (for example 'Combat') are no longer shown in the tooltip of items with RPG statistics.",
+      "Items with RPG statistics still show the reforge and statistic lines at the top of the tooltip, hide the vanilla attribute lines and show the rarity at the bottom."
     ]
   }
 }

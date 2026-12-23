@@ -1,16 +1,19 @@
 package com.example.testmod.probe;
 
+import com.example.testmod.rpgstats.RpgClientEvents;
 import com.example.testmod.rpgstats.RpgReforges;
 import com.example.testmod.rpgstats.RpgStatsEngine;
 import com.example.testmod.rpgstats.RpgStatsEvents;
 import com.example.testmod.rpgstats.RpgStatsRegistry;
 import com.example.testmod.rpgstats.RpgTooltips;
 import com.mojang.authlib.GameProfile;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -38,6 +41,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -198,6 +202,22 @@ public final class RpgRuntimeTest {
 			if (text.contains("When in Main Hand"))
 				plainHasAttributeLine = true;
 		check(plainHasAttributeLine, "items without RPG statistics keep vanilla attribute lines: " + plainTexts);
+
+		// 5c) creative inventory tab name lines (blue, for example "Combat") are filtered from RPG item tooltips
+		TextColor blue = TextColor.fromLegacyFormat(ChatFormatting.BLUE);
+		Set<String> tabNames = Set.of("Combat", "Tools & Utilities", "Food & Drinks");
+		Component tabLine = Component.literal("Combat").withStyle(ChatFormatting.BLUE);
+		check(RpgClientEvents.isCreativeTabLine(tabLine, blue, tabNames), "blue creative tab line detected");
+		check(!RpgClientEvents.isCreativeTabLine(Component.literal("Combat"), blue, tabNames),
+				"unstyled line with a tab name kept");
+		check(!RpgClientEvents.isCreativeTabLine(Component.literal("Tools & Utilities").withStyle(ChatFormatting.GRAY),
+				blue, tabNames), "non-blue line kept");
+		check(!RpgClientEvents.isCreativeTabLine(Component.literal("Ingredients").withStyle(ChatFormatting.BLUE),
+				blue, tabNames), "blue line that is not a tab name kept");
+		check(!RpgClientEvents.isCreativeTabLine(RpgTooltips.buildTopLines(sword).get(0), blue, tabNames),
+				"RPG reforge line kept");
+		check(!RpgClientEvents.isCreativeTabLine(RpgTooltips.buildRarityLine(sword), blue, tabNames),
+				"RPG rarity line kept");
 
 		// 6) clear upgrades
 		check(RpgReforges.clearUpgrades(sword), "clear upgrades");

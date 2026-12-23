@@ -26,10 +26,13 @@ import java.util.Map;
  *   "items": [ { "name": "Ember Blade", "registryName": "ember_blade", "createItem": true,
  *                "category": "SWORD", "rarity": { "id": "LEGENDARY", "name": "LEGENDARY",
  *                "color": "#FFAA00", "order": 40 }, "attackDamage": 8.0, "attackSpeed": 1.6,
- *                "durability": 1560, "defaultReforge": "sharp",
+ *                "durability": 1560, "defaultReforge": "sharp", "texture": "minecraft:diamond_sword",
  *                "stats": { "damage": 120, "strength": 50 } } ]
  * }
  * </pre>
+ * {@code texture} is optional: an empty value or a missing field generates a 16x16 icon in the rarity colour. A
+ * vanilla Minecraft item texture name (for example {@code diamond_sword} or {@code minecraft:diamond_sword}) makes
+ * the MCreator item reference that vanilla texture instead of an imported texture file.
  */
 public final class WeaponDesign {
 
@@ -72,6 +75,8 @@ public final class WeaponDesign {
 		public double attackSpeed = 1.6;
 		public int durability = 0;
 		public String defaultReforge = "";
+		/** Vanilla Minecraft item texture name (for example {@code diamond_sword}); empty means a generated icon. */
+		public String texture = "";
 		public final Map<String, Double> stats = new LinkedHashMap<>();
 	}
 
@@ -144,6 +149,7 @@ public final class WeaponDesign {
 			item.attackSpeed = number(object, "attackSpeed", 1.6);
 			item.durability = (int) Math.round(number(object, "durability", 0));
 			item.defaultReforge = string(object, "defaultReforge", "").trim();
+			item.texture = normalizeTexture(string(object, "texture", ""));
 
 			JsonElement rarityElement = object.get("rarity");
 			if (rarityElement != null && rarityElement.isJsonPrimitive()) {
@@ -178,6 +184,19 @@ public final class WeaponDesign {
 		if (design.items.isEmpty())
 			throw new IllegalArgumentException("The design file contains no valid items.");
 		return design;
+	}
+
+	/**
+	 * Normalizes a vanilla Minecraft texture reference: lowercase, without the {@code minecraft:} namespace and
+	 * without a leading {@code item/}. Returns an empty string when there is no texture.
+	 */
+	public static String normalizeTexture(String texture) {
+		String value = texture == null ? "" : texture.trim().toLowerCase(Locale.ROOT);
+		if (value.startsWith("minecraft:"))
+			value = value.substring("minecraft:".length());
+		if (value.startsWith("item/"))
+			value = value.substring("item/".length());
+		return value;
 	}
 
 	// ---------------------------------------------------------------------------------------------------------------

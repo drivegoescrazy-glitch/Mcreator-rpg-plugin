@@ -50,14 +50,21 @@ public final class McItemCreator {
 			return new Created(elementName, imported.itemId(), "", false,
 					"An item named " + elementName + " already exists in MCreator and was not created again.");
 
-		// 1) item texture
-		File textureFolder = workspace.getFolderManager().getTexturesFolder(TextureType.ITEM);
-		if (textureFolder == null)
-			throw new IllegalStateException("The workspace has no item texture folder.");
-		if (!textureFolder.isDirectory() && !textureFolder.mkdirs() && !textureFolder.isDirectory())
-			throw new IllegalStateException("Could not create the item texture folder " + textureFolder);
-		String textureName = uniqueTextureName(textureFolder, spec.registryName);
-		ItemTexture.writePng(new File(textureFolder, textureName + ".png"), spec.rarity.color);
+		// 1) item texture: a selected vanilla Minecraft texture is referenced directly, otherwise a 16x16 PNG
+		// icon in the rarity colour is generated in the workspace
+		String vanillaTexture = WeaponDesign.normalizeTexture(spec.texture);
+		String textureName;
+		if (!vanillaTexture.isEmpty()) {
+			textureName = "minecraft:" + vanillaTexture;
+		} else {
+			File textureFolder = workspace.getFolderManager().getTexturesFolder(TextureType.ITEM);
+			if (textureFolder == null)
+				throw new IllegalStateException("The workspace has no item texture folder.");
+			if (!textureFolder.isDirectory() && !textureFolder.mkdirs() && !textureFolder.isDirectory())
+				throw new IllegalStateException("Could not create the item texture folder " + textureFolder);
+			textureName = uniqueTextureName(textureFolder, spec.registryName);
+			ItemTexture.writePng(new File(textureFolder, textureName + ".png"), spec.rarity.color);
+		}
 
 		// 2) mod element and item definition
 		ModElement modElement = new ModElement(workspace, elementName, ModElementTypeLoader.getModElementType("item"));
@@ -73,7 +80,7 @@ public final class McItemCreator {
 		element.damageCount = Math.max(0, Math.min(spec.durability, 128000));
 		element.texture = new TextureHolder(workspace, textureName);
 		element.renderType = Item.encodeModelType(Model.Type.BUILTIN);
-		element.customModelName = "Normal";
+		element.customModelName = useHandheldModel(spec.category, vanillaTexture) ? "Tool" : "Normal";
 		element.animation = new ItemUseAnimation(workspace, "none");
 		element.repairItems = new ArrayList<>();
 
@@ -113,6 +120,17 @@ public final class McItemCreator {
 		}
 		workspace.markDirty();
 		return new Created(elementName, imported.itemId(), textureName, generated, note);
+	}
+
+	/** Vanilla sword, axe and tool textures look correct only with the handheld item model. */
+	private static boolean useHandheldModel(String category, String vanillaTexture) {
+		if (vanillaTexture == null || vanillaTexture.isEmpty())
+			return false;
+		String value = category == null ? "" : category.toUpperCase(Locale.ROOT);
+		return switch (value) {
+			case "SWORD", "AXE", "TOOL" -> true;
+			default -> false;
+		};
 	}
 
 	private static String uniqueTextureName(File textureFolder, String base) {
