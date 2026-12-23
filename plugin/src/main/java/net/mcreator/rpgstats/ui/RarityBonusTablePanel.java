@@ -19,6 +19,7 @@ final class RarityBonusTablePanel extends JPanel {
 	private final List<String> statIds;
 	private final DefaultTableModel model;
 	private final JTable table;
+	private final JComboBox<String> statPicker = new JComboBox<>();
 
 	RarityBonusTablePanel(List<String> rarityIds, List<String> statIds) {
 		super(new BorderLayout(0, 6));
@@ -39,11 +40,15 @@ final class RarityBonusTablePanel extends JPanel {
 		table.getColumnModel().getColumn(1).setCellEditor(
 				new DefaultCellEditor(new JComboBox<>(this.statIds.toArray(new String[0]))));
 
+		for (String statId : this.statIds)
+			statPicker.addItem(statId);
+		statPicker.setPrototypeDisplayValue("crit_chance");
 		JButton add = Ui.button("Add rarity bonus");
 		JButton remove = Ui.button("Remove rarity bonus");
 		add.addActionListener(e -> {
-			model.addRow(new Object[] { rarityIds.isEmpty() ? "" : rarityIds.get(0),
-					statIds.isEmpty() ? "" : statIds.get(0), "0", false });
+			Object selected = statPicker.getSelectedItem();
+			String statId = selected == null ? (statIds.isEmpty() ? "" : statIds.get(0)) : String.valueOf(selected);
+			model.addRow(new Object[] { rarityIds.isEmpty() ? "" : rarityIds.get(0), statId, "0", false });
 			int row = model.getRowCount() - 1;
 			table.setRowSelectionInterval(row, row);
 			table.editCellAt(row, 0);
@@ -55,6 +60,8 @@ final class RarityBonusTablePanel extends JPanel {
 		});
 		JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
 		buttons.setOpaque(false);
+		buttons.add(Ui.label("Statistic to select:"));
+		buttons.add(statPicker);
 		buttons.add(add);
 		buttons.add(remove);
 
@@ -136,5 +143,11 @@ final class RarityBonusTablePanel extends JPanel {
 
 	JTable getTable() {
 		return table;
+	}
+
+	/** Selects the statistic with the given ID in the stat chooser, used to add new rows. */
+	void selectStat(String statId) {
+		if (statId != null && statIds.contains(statId))
+			statPicker.setSelectedItem(statId);
 	}
 }

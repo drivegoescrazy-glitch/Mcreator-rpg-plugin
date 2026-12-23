@@ -22,6 +22,7 @@ final class ReforgesTab extends JPanel {
 	private final RpgStatsWorkspacePanel panel;
 	private final DefaultTableModel model;
 	private final JTable table;
+	private final JComboBox<String> statPicker = new JComboBox<>();
 	private List<WorkspaceItems.Entry> workspaceItems = new ArrayList<>();
 
 	ReforgesTab(RpgStatsWorkspacePanel panel) {
@@ -63,9 +64,23 @@ final class ReforgesTab extends JPanel {
 		buttons.add(duplicate);
 		buttons.add(remove);
 		buttons.add(examples);
+		JPanel pickerRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+		pickerRow.setOpaque(false);
+		statPicker.setPrototypeDisplayValue("crit_chance (Crit Chance)");
+		statPicker.setToolTipText("Select the statistic to use in reforge bonuses");
+		statPicker.addActionListener(e -> {
+			Object selected = statPicker.getSelectedItem();
+			if (selected != null)
+				panel.selectFromReforges(idOf(selected));
+		});
+		pickerRow.add(Ui.label("Statistic to select:"));
+		pickerRow.add(statPicker);
 		top.add(buttons, BorderLayout.NORTH);
-		top.add(Ui.hint("Reforges are applied to items with procedures, or automatically through an item default reforge. "
-				+ "Additive bonuses add flat values; multiplicative bonuses are percentages."), BorderLayout.SOUTH);
+		JPanel south = Ui.panel(new GridLayout(2, 1, 0, 4));
+		south.add(pickerRow);
+		south.add(Ui.hint("Reforges are applied to items with procedures, or automatically through an item default reforge. "
+				+ "Additive bonuses add flat values; multiplicative bonuses are percentages."));
+		top.add(south, BorderLayout.SOUTH);
 
 		add(top, BorderLayout.NORTH);
 		add(Ui.scroll(table), BorderLayout.CENTER);
@@ -75,7 +90,43 @@ final class ReforgesTab extends JPanel {
 		this.workspaceItems = entries == null ? new ArrayList<>() : new ArrayList<>(entries);
 	}
 
+	private void refreshPicker() {
+		statPicker.removeAllItems();
+		RpgConfig config = panel.getConfig();
+		if (config != null && config.stats != null) {
+			for (RpgConfig.StatDefinition stat : config.sortedStats()) {
+				if (stat.id != null && !stat.id.isEmpty())
+					statPicker.addItem(stat.id + " (" + (stat.name == null ? "" : stat.name) + ")");
+			}
+		}
+		syncPicker(panel.getSelectedStat());
+	}
+
+	/** Selects the statistic with the given ID in the picker list. */
+	void syncPicker(String statId) {
+		if (statId == null)
+			return;
+		for (int index = 0; index < statPicker.getItemCount(); index++) {
+			if (statId.equals(idOf(statPicker.getItemAt(index)))) {
+				statPicker.setSelectedIndex(index);
+				return;
+			}
+		}
+	}
+
+	private static String idOf(Object item) {
+		String text = String.valueOf(item);
+		int index = text.indexOf(" (");
+		return index > 0 ? text.substring(0, index) : text;
+	}
+
+	/** Selects the statistic with the given ID in the picker list of this tab. */
+	void selectStat(String statId) {
+		syncPicker(statId);
+	}
+
 	void refreshFromConfig() {
+		refreshPicker();
 		model.setRowCount(0);
 		RpgConfig config = panel.getConfig();
 		if (config == null || config.reforges == null)
@@ -144,7 +195,7 @@ final class ReforgesTab extends JPanel {
 	private void addReforge() {
 		RpgConfig config = panel.getConfig();
 		ReforgeDialog dialog = new ReforgeDialog(SwingUtilities.getWindowAncestor(this), config, workspaceItems,
-				"Add reforge", null, takenIds(null));
+				"Add reforge", null, takenIds(null), panel.getSelectedStat());
 		dialog.setVisible(true);
 		if (!dialog.isAccepted())
 			return;
@@ -165,7 +216,7 @@ final class ReforgesTab extends JPanel {
 		if (existing == null)
 			return;
 		ReforgeDialog dialog = new ReforgeDialog(SwingUtilities.getWindowAncestor(this), config, workspaceItems,
-				"Edit reforge", existing.copy(), takenIds(id));
+				"Edit reforge", existing.copy(), takenIds(id), null);
 		dialog.setVisible(true);
 		if (!dialog.isAccepted())
 			return;

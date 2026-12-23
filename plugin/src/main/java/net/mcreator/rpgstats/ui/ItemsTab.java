@@ -23,6 +23,7 @@ final class ItemsTab extends JPanel {
 	private final DefaultTableModel model;
 	private final JTable table;
 	private final JLabel workspaceHint = Ui.hint("Custom items found in this workspace: 0");
+	private final JComboBox<String> statPicker = new JComboBox<>();
 	private List<WorkspaceItems.Entry> workspaceItems = new ArrayList<>();
 
 	ItemsTab(RpgStatsWorkspacePanel panel) {
@@ -63,8 +64,40 @@ final class ItemsTab extends JPanel {
 		buttons.add(duplicate);
 		buttons.add(remove);
 		buttons.add(examples);
+		JPanel pickerRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+		pickerRow.setOpaque(false);
+		statPicker.setPrototypeDisplayValue("crit_chance (Crit Chance)");
+		statPicker.setToolTipText("Select the statistic to add to an item");
+		statPicker.addActionListener(e -> {
+			Object selected = statPicker.getSelectedItem();
+			if (selected == null)
+				return;
+			String id = idOf(selected);
+			if (!id.equals(panel.getSelectedStat()))
+				panel.selectFromItems(id);
+		});
+		JButton useStat = Ui.button("Add stat to selected item...");
+		useStat.setToolTipText("Add the selected statistic to the selected item. Create an item first if the list is empty.");
+		useStat.addActionListener(e -> {
+			Object selected = statPicker.getSelectedItem();
+			if (selected == null) {
+				Ui.warning(this, "No statistic", "Define at least one statistic in the Statistics tab first.");
+				return;
+			}
+			if (selectedId() == null) {
+				Ui.warning(this, "No item selected", "Select an item in the list first, or click Add item.");
+				return;
+			}
+			editSelectedForStat(idOf(selected));
+		});
+		pickerRow.add(Ui.label("Statistic to select:"));
+		pickerRow.add(statPicker);
+		pickerRow.add(useStat);
 		top.add(buttons, BorderLayout.NORTH);
-		top.add(workspaceHint, BorderLayout.SOUTH);
+		JPanel south = Ui.panel(new GridLayout(2, 1, 0, 4));
+		south.add(pickerRow);
+		south.add(workspaceHint);
+		top.add(south, BorderLayout.SOUTH);
 
 		add(top, BorderLayout.NORTH);
 		add(Ui.scroll(table), BorderLayout.CENTER);
@@ -77,6 +110,7 @@ final class ItemsTab extends JPanel {
 	}
 
 	void refreshFromConfig() {
+		refreshPicker();
 		model.setRowCount(0);
 		RpgConfig config = panel.getConfig();
 		if (config == null || config.items == null)
@@ -90,6 +124,59 @@ final class ItemsTab extends JPanel {
 							"(none)" :
 							definition.defaultReforge, describeStats(definition) });
 		}
+	}
+
+	private void refreshPicker() {
+		statPicker.removeAllItems();
+		RpgConfig config = panel.getConfig();
+		if (config != null && config.stats != null) {
+			for (RpgConfig.StatDefinition stat : config.sortedStats()) {
+				if (stat.id != null && !stat.id.isEmpty())
+					statPicker.addItem(stat.id + " (" + (stat.name == null ? "" : stat.name) + ")");
+			}
+		}
+		syncPicker(panel.getSelectedStat());
+	}
+
+	/** Selects the statistic with the given ID in the picker list. */
+	void syncPicker(String statId) {
+		if (statId == null)
+			return;
+		for (int index = 0; index < statPicker.getItemCount(); index++) {
+			if (statId.equals(idOf(statPicker.getItemAt(index)))) {
+				statPicker.setSelectedIndex(index);
+				return;
+			}
+		}
+	}
+
+	private static String idOf(Object item) {
+		String text = String.valueOf(item);
+		int index = text.indexOf(" (");
+		return index > 0 ? text.substring(0, index) : text;
+	}
+
+	/** Opens the item dialog with the selected statistic added as a new base-statistic row. */
+	private void editSelectedForStat(String statId) {
+		String id = selectedId();
+		if (id == null)
+			return;
+		RpgConfig config = panel.getConfig();
+		ItemDefinition existing = config.items.get(id);
+		if (existing == null)
+			return;
+		ItemDefinition copy = existing.copy();
+		if (statId != null && !statId.isEmpty() && !copy.stats.containsKey(statId))
+			copy.stats.put(statId, 0.0);
+		ItemDialog dialog = new ItemDialog(SwingUtilities.getWindowAncestor(this), config, workspaceItems,
+				"Edit item", id, copy, takenIds(id), statId);
+		dialog.setVisible(true);
+		if (!dialog.isAccepted())
+			return;
+		config.items.put(id, dialog.getResultDefinition());
+		panel.dataChanged();
+		refreshFromConfig();
+		selectRow(id);
 	}
 
 	private static String describeStats(ItemDefinition definition) {
@@ -118,7 +205,7 @@ final class ItemsTab extends JPanel {
 	private void addItem() {
 		RpgConfig config = panel.getConfig();
 		ItemDialog dialog = new ItemDialog(SwingUtilities.getWindowAncestor(this), config, workspaceItems,
-				"Add item", "", null, takenIds(null));
+				"Add item", "", null, takenIds(null), panel.getSelectedStat());
 		dialog.setVisible(true);
 		if (!dialog.isAccepted())
 			return;
@@ -139,7 +226,7 @@ final class ItemsTab extends JPanel {
 		if (existing == null)
 			return;
 		ItemDialog dialog = new ItemDialog(SwingUtilities.getWindowAncestor(this), config, workspaceItems,
-				"Edit item", id, existing.copy(), takenIds(id));
+				"Edit item", id, existing.copy(), takenIds(id), null);
 		dialog.setVisible(true);
 		if (!dialog.isAccepted())
 			return;

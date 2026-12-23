@@ -4,6 +4,8 @@ The plugin adds a vertical workspace tab named **RPG Statistics** to MCreator. I
 
 The editor has five inner tabs: **Statistics**, **Items**, **Reforges**, **Enchantments** and **Settings and validation**. A status bar at the bottom shows the last save time and a preview/status message.
 
+Each of the first four tabs has a **Statistic to select** drop-down. It lists every configured statistic (for example `damage (Damage)`). The selection is shared by all tabs: pick `crit_chance (Crit Chance)` in one tab and it is selected in the others too. The selected statistic pre-fills new rows: **Add item** adds a `0` row for it, **Add reforge** adds a `0` bonus row for it in both bonus tables, **Add enchantment bonus** starts with it, and the **Statistic to select** drop-downs next to the **Add bonus** / **Add rarity bonus** buttons pick it for new bonus rows. On the **Items** tab, **Add stat to selected item...** opens the item dialog with the selected statistic added as a base-statistic row. The selection is editor state only; it is not saved in `rpgstats/config.json`.
+
 ## Saving, loading and recovery
 
 - The configuration is loaded when the tab opens. When no file exists, `<workspace>/rpgstats/config.json` is created with the default configuration.
@@ -35,7 +37,7 @@ More details about custom stats: [CUSTOM_STATISTICS.md](CUSTOM_STATISTICS.md).
 
 ## Items tab
 
-Assigns RPG data to items. Each entry is keyed by the item registry ID (resource location), for example `minecraft:diamond_sword` or `testmod:my_sword`.
+Assigns RPG data to items. Each entry is keyed by the item registry ID (resource location), for example `minecraft:diamond_sword` or `testmod:my_sword`. The **Statistic to select** drop-down and the **Add stat to selected item...** button add the selected statistic to an item's base statistics.
 
 - **Add item**, **Edit item**, **Duplicate item**, **Remove item** and **Add example items**.
 - The item dialog lets you type an item ID or pick one from the list of items found in the current workspace (MCreator mod elements) plus vanilla suggestions.

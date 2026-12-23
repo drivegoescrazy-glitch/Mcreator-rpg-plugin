@@ -32,7 +32,7 @@ final class ItemDialog extends JDialog {
 	private ItemDefinition resultDefinition;
 
 	ItemDialog(Window owner, RpgConfig config, List<WorkspaceItems.Entry> workspaceItems, String title,
-			String initialItemId, ItemDefinition initial, Set<String> takenIds) {
+			String initialItemId, ItemDefinition initial, Set<String> takenIds, String presetStat) {
 		super(owner, title, ModalityType.APPLICATION_MODAL);
 		this.takenIds = takenIds == null ? Set.of() : takenIds;
 
@@ -86,6 +86,10 @@ final class ItemDialog extends JDialog {
 				for (Map.Entry<String, Double> entry : initial.stats.entrySet())
 					bonuses.add(new StatBonus(entry.getKey(), entry.getValue(), "ADDITIVE"));
 			}
+			statsPanel.setBonuses(bonuses);
+		} else if (presetStat != null && statIds.contains(presetStat)) {
+			List<StatBonus> bonuses = new ArrayList<>();
+			bonuses.add(new StatBonus(presetStat, 0, "ADDITIVE"));
 			statsPanel.setBonuses(bonuses);
 		}
 

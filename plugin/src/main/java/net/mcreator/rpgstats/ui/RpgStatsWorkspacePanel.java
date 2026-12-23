@@ -43,6 +43,7 @@ public final class RpgStatsWorkspacePanel extends AbstractWorkspacePanel {
 	private final Timer autoSaveTimer;
 
 	private RpgConfig config;
+	private String selectedStat = "";
 	private boolean dirty = false;
 	private boolean loading = false;
 	private List<String> lastWarnings = new ArrayList<>();
@@ -173,6 +174,56 @@ public final class RpgStatsWorkspacePanel extends AbstractWorkspacePanel {
 		markDirty();
 	}
 
+	/**
+	 * Selects a statistic in the stat selection list of every tab. The matching entry in the Statistics table is also
+	 * selected for quick access.
+	 */
+	public void selectStat(String statId) {
+		selectStat(statId, null);
+	}
+
+	private void selectStat(String statId, Component source) {
+		if (statId == null || statId.isEmpty())
+			return;
+		selectedStat = statId;
+		RpgConfig current = getConfig();
+		if (current != null && current.findStat(statId) == null)
+			selectedStat = "";
+		RpgStatsSelection.selectedStat = selectedStat;
+		if (selectedStat.isEmpty())
+			return;
+		if (source != statsTab)
+			statsTab.setPicker(statId);
+		if (source != itemsTab)
+			itemsTab.syncPicker(statId);
+		if (source != enchantmentsTab)
+			enchantmentsTab.syncPicker(statId);
+		if (source != reforgesTab)
+			reforgesTab.selectStat(statId);
+		statsTab.selectRow(statId);
+		setStatus("Selected statistic: " + statId, Ui.altForeground());
+	}
+
+	void selectFromStatistics(String statId) {
+		selectStat(statId, statsTab);
+	}
+
+	public String getSelectedStat() {
+		return selectedStat;
+	}
+
+	void selectFromItems(String statId) {
+		selectStat(statId, itemsTab);
+	}
+
+	void selectFromEnchantments(String statId) {
+		selectStat(statId, enchantmentsTab);
+	}
+
+	void selectFromReforges(String statId) {
+		selectStat(statId, reforgesTab);
+	}
+
 	void markDirty() {
 		if (loading)
 			return;
@@ -200,6 +251,13 @@ public final class RpgStatsWorkspacePanel extends AbstractWorkspacePanel {
 	private void refreshAll() {
 		boolean previousLoading = loading;
 		loading = true;
+		if (config != null && config.findStat(selectedStat) == null) {
+			selectedStat = "";
+			List<RpgConfig.StatDefinition> sorted = config.sortedStats();
+			if (!sorted.isEmpty() && sorted.get(0).id != null)
+				selectedStat = sorted.get(0).id;
+			RpgStatsSelection.selectedStat = selectedStat;
+		}
 		statsTab.refreshFromConfig();
 		itemsTab.refreshFromConfig();
 		reforgesTab.refreshFromConfig();

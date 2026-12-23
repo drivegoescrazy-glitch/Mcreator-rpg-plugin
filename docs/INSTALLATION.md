@@ -26,6 +26,7 @@ The plugin is compatible with MCreator 2026.3.x (`supportedversions` in `plugin.
 4. Start MCreator and open the plugin manager (or the MCreator log). You should see **Hypixel SkyBlock RPG Statistics System 1.0.0** and the log line `RPG Statistics plugin was loaded`. No plugin failure should be listed.
 5. Open or create a workspace that uses the **NeoForge 1.21.1** generator.
 6. Select the **RPG Statistics** vertical tab on the left side of the workspace window.
+7. Use the **Statistic to select** drop-down (in the Statistics, Items, Reforges and Enchantments tabs) to select the statistic that is used in items, reforges and enchantments. It lists the default statistics (Damage, Strength, Crit Chance, Crit Damage, Defense, Health, Intelligence, Ferocity) and any statistic you add.
 
 On the first open, the plugin creates `<workspace>/rpgstats/config.json` with the default statistics, rarities, categories and reforges.
 

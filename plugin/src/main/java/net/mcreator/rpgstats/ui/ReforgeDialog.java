@@ -39,7 +39,7 @@ final class ReforgeDialog extends JDialog {
 	private ReforgeDefinition result;
 
 	ReforgeDialog(Window owner, RpgConfig config, List<WorkspaceItems.Entry> workspaceItems, String title,
-			ReforgeDefinition initial, Set<String> takenIds) {
+			ReforgeDefinition initial, Set<String> takenIds, String presetStat) {
 		super(owner, title, ModalityType.APPLICATION_MODAL);
 		this.takenIds = takenIds == null ? Set.of() : takenIds;
 		this.categoryIds = new ArrayList<>(config.categories);
@@ -204,6 +204,13 @@ final class ReforgeDialog extends JDialog {
 			rarityBonusPanel.setBonuses(initial.rarityBonuses);
 		} else {
 			colorField.setText("#FFFFFF");
+		}
+		if (initial == null && presetStat != null && statIds.contains(presetStat)) {
+			bonusPanel.selectStat(presetStat);
+			rarityBonusPanel.selectStat(presetStat);
+			List<StatBonus> preset = new ArrayList<>();
+			preset.add(new StatBonus(presetStat, 0, "ADDITIVE"));
+			bonusPanel.setBonuses(preset);
 		}
 		updatePreview();
 

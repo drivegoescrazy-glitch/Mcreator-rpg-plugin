@@ -19,6 +19,8 @@ final class BonusTablePanel extends JPanel {
 	private final boolean withMultiplicative;
 	private final DefaultTableModel model;
 	private final JTable table;
+	private final JComboBox<String> statPicker = new JComboBox<>();
+	private final JLabel pickerHint = Ui.hint("Statistic to select:");
 
 	BonusTablePanel(List<String> statIds, boolean withMultiplicative, boolean percentHint) {
 		super(new BorderLayout(0, 6));
@@ -40,12 +42,21 @@ final class BonusTablePanel extends JPanel {
 		JComboBox<String> statEditor = new JComboBox<>(this.statIds.toArray(new String[0]));
 		table.getColumnModel().getColumn(0).setCellEditor(new DefaultCellEditor(statEditor));
 
+		statPicker.addItem("");
+		for (String statId : this.statIds)
+			statPicker.addItem(statId);
+		statPicker.setPrototypeDisplayValue("crit_chance");
 		JButton add = Ui.button("Add bonus");
 		JButton remove = Ui.button("Remove bonus");
-		add.addActionListener(e -> addRow("", "0", false));
+		add.addActionListener(e -> {
+			Object selected = statPicker.getSelectedItem();
+			addRow(selected == null ? "" : String.valueOf(selected), "0", false);
+		});
 		remove.addActionListener(e -> removeSelected());
 		JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
 		buttons.setOpaque(false);
+		buttons.add(pickerHint);
+		buttons.add(statPicker);
 		buttons.add(add);
 		buttons.add(remove);
 
@@ -133,5 +144,16 @@ final class BonusTablePanel extends JPanel {
 
 	JTable getTable() {
 		return table;
+	}
+
+	/** Selects the statistic with the given ID in the stat chooser, used to add new rows. */
+	void selectStat(String statId) {
+		if (statId != null && statIds.contains(statId))
+			statPicker.setSelectedItem(statId);
+	}
+
+	void setPickerVisible(boolean visible) {
+		pickerHint.setVisible(visible);
+		statPicker.setVisible(visible);
 	}
 }

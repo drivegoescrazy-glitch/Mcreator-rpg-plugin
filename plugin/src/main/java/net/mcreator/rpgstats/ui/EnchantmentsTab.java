@@ -19,6 +19,7 @@ final class EnchantmentsTab extends JPanel {
 	private final RpgStatsWorkspacePanel panel;
 	private final DefaultTableModel model;
 	private final JTable table;
+	private final JComboBox<String> statPicker = new JComboBox<>();
 
 	EnchantmentsTab(RpgStatsWorkspacePanel panel) {
 		super(new BorderLayout(0, 8));
@@ -50,16 +51,30 @@ final class EnchantmentsTab extends JPanel {
 		buttons.add(add);
 		buttons.add(edit);
 		buttons.add(remove);
+		JPanel pickerRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+		pickerRow.setOpaque(false);
+		statPicker.setPrototypeDisplayValue("crit_chance (Crit Chance)");
+		statPicker.setToolTipText("Select the statistic to use in enchantment bonuses");
+		statPicker.addActionListener(e -> {
+			Object selected = statPicker.getSelectedItem();
+			if (selected != null)
+				panel.selectFromEnchantments(idOf(selected));
+		});
+		pickerRow.add(Ui.label("Statistic to select:"));
+		pickerRow.add(statPicker);
 		top.add(buttons, BorderLayout.NORTH);
-		top.add(Ui.hint("Each bonus applies per enchantment level to items that carry the enchantment, for example "
-				+ "minecraft:sharpness with +5 damage per level. Multiplicative values are percentages."),
-				BorderLayout.SOUTH);
+		JPanel south = Ui.panel(new GridLayout(2, 1, 0, 4));
+		south.add(pickerRow);
+		south.add(Ui.hint("Each bonus applies per enchantment level to items that carry the enchantment, for example "
+				+ "minecraft:sharpness with +5 damage per level. Multiplicative values are percentages."));
+		top.add(south, BorderLayout.SOUTH);
 
 		add(top, BorderLayout.NORTH);
 		add(Ui.scroll(table), BorderLayout.CENTER);
 	}
 
 	void refreshFromConfig() {
+		refreshPicker();
 		model.setRowCount(0);
 		RpgConfig config = panel.getConfig();
 		if (config == null || config.enchantmentBonuses == null)
@@ -70,6 +85,33 @@ final class EnchantmentsTab extends JPanel {
 			model.addRow(new Object[] { bonus.enchantment, bonus.stat, Ui.number(bonus.value),
 					"MULTIPLICATIVE".equalsIgnoreCase(bonus.type) ? "MULTIPLICATIVE (%)" : "ADDITIVE" });
 		}
+	}
+
+	private void refreshPicker() {
+		statPicker.removeAllItems();
+		for (String id : statIds()) {
+			RpgConfig.StatDefinition stat = panel.getConfig().findStat(id);
+			statPicker.addItem(id + " (" + (stat == null || stat.name == null ? "" : stat.name) + ")");
+		}
+		syncPicker(panel.getSelectedStat());
+	}
+
+	/** Selects the statistic with the given ID in the picker list. */
+	void syncPicker(String statId) {
+		if (statId == null)
+			return;
+		for (int index = 0; index < statPicker.getItemCount(); index++) {
+			if (statId.equals(idOf(statPicker.getItemAt(index)))) {
+				statPicker.setSelectedIndex(index);
+				return;
+			}
+		}
+	}
+
+	private static String idOf(Object item) {
+		String text = String.valueOf(item);
+		int index = text.indexOf(" (");
+		return index > 0 ? text.substring(0, index) : text;
 	}
 
 	private List<String> statIds() {
@@ -130,6 +172,8 @@ final class EnchantmentsTab extends JPanel {
 
 	private EnchantmentBonus showDialog(String title, EnchantmentBonus existing) {
 		List<String> statIds = statIds();
+		if (existing == null && panel.getSelectedStat() != null && statIds.contains(panel.getSelectedStat()))
+			existing = new EnchantmentBonus("minecraft:sharpness", panel.getSelectedStat(), 5, "ADDITIVE");
 		JTextField enchantmentField = new JTextField(existing == null ? "minecraft:sharpness" : existing.enchantment, 24);
 		JComboBox<String> statCombo = new JComboBox<>(statIds.toArray(new String[0]));
 		JTextField valueField = new JTextField(existing == null ? "5" : Ui.number(existing.value), 10);

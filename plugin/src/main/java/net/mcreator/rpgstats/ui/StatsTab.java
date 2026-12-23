@@ -22,6 +22,7 @@ final class StatsTab extends JPanel {
 	private final RpgStatsWorkspacePanel panel;
 	private final DefaultTableModel model;
 	private final JTable table;
+	private final JComboBox<String> statPicker = new JComboBox<>();
 	private boolean loading;
 
 	StatsTab(RpgStatsWorkspacePanel panel) {
@@ -66,9 +67,26 @@ final class StatsTab extends JPanel {
 		buttons.add(remove);
 		buttons.add(up);
 		buttons.add(down);
+		JPanel pickerRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+		pickerRow.setOpaque(false);
+		statPicker.setPrototypeDisplayValue("crit_chance (Crit Chance)");
+		statPicker.setToolTipText("Select the statistic to use in items, reforges and enchantments");
+		statPicker.addActionListener(e -> {
+			if (loading)
+				return;
+			Object selected = statPicker.getSelectedItem();
+			if (selected != null)
+				panel.selectFromStatistics(idOf(selected));
+		});
+		pickerRow.add(Ui.label("Statistic to select:"));
+		pickerRow.add(statPicker);
+		pickerRow.add(Ui.hint("Use this list to choose the stat for items, reforges and enchantments."));
 		top.add(buttons, BorderLayout.NORTH);
-		top.add(Ui.hint("Order controls the tooltip line order (lower values are shown first). Percent appends a % sign. "
-				+ "Colours use the #RRGGBB format. Edit cells directly in the table."), BorderLayout.SOUTH);
+		JPanel south = Ui.panel(new GridLayout(2, 1, 0, 4));
+		south.add(pickerRow);
+		south.add(Ui.hint("Order controls the tooltip line order (lower values are shown first). Percent appends a % sign. "
+				+ "Colours use the #RRGGBB format. Edit cells directly in the table."));
+		top.add(south, BorderLayout.SOUTH);
 
 		add(top, BorderLayout.NORTH);
 		add(Ui.scroll(table), BorderLayout.CENTER);
@@ -92,7 +110,61 @@ final class StatsTab extends JPanel {
 						value(stat.description) });
 			}
 		}
+		refreshPicker(null);
 		loading = false;
+	}
+
+	/** Selects the statistic with the given ID in the picker list. */
+	void setPicker(String statId) {
+		boolean previousLoading = loading;
+		loading = true;
+		selectPickerItem(statId);
+		loading = previousLoading;
+	}
+
+	private void selectPickerItem(String statId) {
+		if (statId == null)
+			return;
+		for (int index = 0; index < statPicker.getItemCount(); index++) {
+			if (statId.equals(idOf(statPicker.getItemAt(index)))) {
+				statPicker.setSelectedIndex(index);
+				return;
+			}
+		}
+	}
+
+	/** Fills the stat selection list, for example 'damage (Damage)'. */
+	private void refreshPicker(String statId) {
+		statPicker.removeAllItems();
+		RpgConfig config = panel.getConfig();
+		if (config != null && config.stats != null) {
+			for (StatDefinition stat : config.sortedStats()) {
+				if (stat.id != null && !stat.id.isEmpty())
+					statPicker.addItem(stat.id + " (" + value(stat.name) + ")");
+			}
+		}
+		selectPickerItem(statId);
+		if (statPicker.getSelectedIndex() < 0 && statPicker.getItemCount() > 0)
+			statPicker.setSelectedIndex(0);
+	}
+
+	private static String idOf(Object item) {
+		String text = String.valueOf(item);
+		int index = text.indexOf(" (");
+		return index > 0 ? text.substring(0, index) : text;
+	}
+
+	/** Selects the row of the given statistic in the table without changing the picker. */
+	void selectRow(String statId) {
+		if (statId == null)
+			return;
+		for (int row = 0; row < model.getRowCount(); row++) {
+			if (statId.equalsIgnoreCase(String.valueOf(model.getValueAt(row, 0)).trim())) {
+				table.setRowSelectionInterval(row, row);
+				table.scrollRectToVisible(table.getCellRect(row, 0, true));
+				return;
+			}
+		}
 	}
 
 	private void addStatistic() {
@@ -109,7 +181,9 @@ final class StatsTab extends JPanel {
 		int suffix = 2;
 		while (existing.contains(id))
 			id = "custom_stat_" + suffix++;
-		model.addRow(new Object[] { id, "Custom Stat", "", "#FFFFFF", false, "0", String.valueOf(maxOrder + 10), "" });
+				model.addRow(new Object[] { id, "Custom Stat", "", "#FFFFFF", false, "0", String.valueOf(maxOrder + 10), "" });
+		refreshPicker(id);
+		panel.selectFromStatistics(id);
 		int row = model.getRowCount() - 1;
 		table.setRowSelectionInterval(row, row);
 		table.scrollRectToVisible(table.getCellRect(row, 0, true));
@@ -128,9 +202,14 @@ final class StatsTab extends JPanel {
 			return;
 		}
 		model.removeRow(row);
-		if (model.getRowCount() > 0)
-			table.setRowSelectionInterval(Math.min(row, model.getRowCount() - 1),
-					Math.min(row, model.getRowCount() - 1));
+		refreshPicker(null);
+		if (model.getRowCount() > 0) {
+			int next = Math.min(row, model.getRowCount() - 1);
+			table.setRowSelectionInterval(next, next);
+			Object nextId = model.getValueAt(next, 0);
+			if (nextId != null)
+				panel.selectFromStatistics(String.valueOf(nextId).trim().toLowerCase(Locale.ROOT));
+		}
 	}
 
 	private void move(int delta) {
