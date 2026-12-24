@@ -66,6 +66,8 @@ public final class RpgDataGenerator {
 				.append(config.tooltips.showReforgeLine).append(";\n");
 		out.append(INDENT).append("public static final boolean SHOW_RARITY_LINE = ")
 				.append(config.tooltips.showRarityLine).append(";\n");
+		out.append(INDENT).append("public static final boolean SHOW_REFORGEABLE_LINE = ")
+				.append(config.tooltips.showReforgeableLine).append(";\n");
 		out.append(INDENT).append("public static final boolean COMBAT_ENABLED = ")
 				.append(config.combat.enabled).append(";\n");
 		out.append(INDENT).append("public static final boolean COMBAT_CRIT_ENABLED = ")
@@ -120,6 +122,39 @@ public final class RpgDataGenerator {
 			if (definition.defaultReforge != null && !definition.defaultReforge.isEmpty())
 				out.append(INDENT).append(INDENT).append(var).append(".defaultReforge = ")
 						.append(quote(definition.defaultReforge)).append(";\n");
+			if (definition.lore != null) {
+				for (String line : definition.lore) {
+					if (line != null && !line.trim().isEmpty())
+						out.append(INDENT).append(INDENT).append(var).append(".lore.add(")
+								.append(quote(line.trim())).append(");\n");
+				}
+			}
+			if (definition.abilityName != null && !definition.abilityName.trim().isEmpty()) {
+				out.append(INDENT).append(INDENT).append(var).append(".abilityName = ")
+						.append(quote(definition.abilityName.trim())).append(";\n");
+				if (definition.abilityActivation != null && !definition.abilityActivation.trim().isEmpty())
+					out.append(INDENT).append(INDENT).append(var).append(".abilityActivation = ")
+							.append(quote(definition.abilityActivation.trim())).append(";\n");
+				if (definition.abilityDescription != null) {
+					for (String line : definition.abilityDescription) {
+						if (line != null && !line.trim().isEmpty())
+							out.append(INDENT).append(INDENT).append(var).append(".abilityDescription.add(")
+									.append(quote(line.trim())).append(");\n");
+					}
+				}
+				if (definition.abilityCostLabel != null && !definition.abilityCostLabel.trim().isEmpty()
+						&& definition.abilityCostValue != null && !definition.abilityCostValue.trim().isEmpty()) {
+					out.append(INDENT).append(INDENT).append(var).append(".abilityCostLabel = ")
+							.append(quote(definition.abilityCostLabel.trim())).append(";\n");
+					out.append(INDENT).append(INDENT).append(var).append(".abilityCostValue = ")
+							.append(quote(definition.abilityCostValue.trim())).append(";\n");
+				}
+				if (definition.abilityCooldown != null && !definition.abilityCooldown.trim().isEmpty())
+					out.append(INDENT).append(INDENT).append(var).append(".abilityCooldown = ")
+							.append(quote(definition.abilityCooldown.trim())).append(";\n");
+			}
+			if (!definition.reforgeable)
+				out.append(INDENT).append(INDENT).append(var).append(".reforgeable = false;\n");
 			out.append(INDENT).append(INDENT).append("items.put(").append(var).append(".itemId, ").append(var)
 					.append(");\n");
 		}
@@ -229,7 +264,15 @@ public final class RpgDataGenerator {
 		out.append(i2).append("public final String category;\n");
 		out.append(i2).append("public final String rarity;\n");
 		out.append(i2).append("public final Map<String, Double> stats = new LinkedHashMap<>();\n");
-		out.append(i2).append("public String defaultReforge;\n\n");
+		out.append(i2).append("public String defaultReforge;\n");
+		out.append(i2).append("public final List<String> lore = new ArrayList<>();\n");
+		out.append(i2).append("public String abilityName = \"\";\n");
+		out.append(i2).append("public String abilityActivation = \"\";\n");
+		out.append(i2).append("public final List<String> abilityDescription = new ArrayList<>();\n");
+		out.append(i2).append("public String abilityCostLabel = \"\";\n");
+		out.append(i2).append("public String abilityCostValue = \"\";\n");
+		out.append(i2).append("public String abilityCooldown = \"\";\n");
+		out.append(i2).append("public boolean reforgeable = true;\n\n");
 		out.append(i2).append("ItemDef(String itemId, String category, String rarity) {\n");
 		out.append(i3).append("this.itemId = itemId;\n");
 		out.append(i3).append("this.category = category;\n");

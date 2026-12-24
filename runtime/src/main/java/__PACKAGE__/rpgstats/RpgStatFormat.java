@@ -29,12 +29,23 @@ public final class RpgStatFormat {
 		return formatNumber(value, stat.decimals) + (stat.percent ? "%" : "");
 	}
 
-	/** Builds the text of a stat tooltip line, for example {@code "❁ Damage: 120"}. */
+	/**
+	 * Formats a stat value with a leading plus sign for positive and zero values, like the Hypixel SkyBlock
+	 * tooltips ({@code +310}, {@code +250%}). Negative values keep their minus sign ({@code -25}).
+	 */
+	public static String formatSignedValue(RpgStatsData.RpgStat stat, double value) {
+		String text = formatValue(stat, value);
+		if (text.startsWith("-"))
+			return text;
+		return "+" + text;
+	}
+
+	/** Builds the text of a stat tooltip line, for example {@code "❁ Damage: +120"}. */
 	public static String buildStatLine(RpgStatsData.RpgStat stat, double value) {
 		StringBuilder line = new StringBuilder();
 		if (stat.symbol != null && !stat.symbol.isEmpty())
 			line.append(stat.symbol).append(' ');
-		line.append(stat.name).append(": ").append(formatValue(stat, value));
+		line.append(stat.name).append(": ").append(formatSignedValue(stat, value));
 		return line.toString();
 	}
 }

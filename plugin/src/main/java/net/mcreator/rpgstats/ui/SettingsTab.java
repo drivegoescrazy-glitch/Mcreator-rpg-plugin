@@ -16,7 +16,8 @@ final class SettingsTab extends JPanel {
 	private final RpgStatsWorkspacePanel panel;
 	private final JCheckBox showZeroStats = checkBox("Show statistics with a value of 0 in tooltips");
 	private final JCheckBox showReforgeLine = checkBox("Show the active reforge name as the first additional tooltip line");
-	private final JCheckBox showRarityLine = checkBox("Show the item rarity as the last additional tooltip line");
+	private final JCheckBox showRarityLine = checkBox("Show the rarity line with the item type at the bottom (for example LEGENDARY BOW)");
+	private final JCheckBox showReforgeableLine = checkBox("Show 'This item can be reforged!' above the rarity line for reforgeable items");
 	private final JCheckBox combatEnabled = checkBox("Enable the built-in combat integration");
 	private final JCheckBox critEnabled = checkBox("Apply Crit Chance and Crit Damage to player attacks");
 	private final JCheckBox defenseEnabled = checkBox("Reduce incoming damage with the Defense formula");
@@ -32,6 +33,7 @@ final class SettingsTab extends JPanel {
 		showZeroStats.addActionListener(e -> apply());
 		showReforgeLine.addActionListener(e -> apply());
 		showRarityLine.addActionListener(e -> apply());
+		showReforgeableLine.addActionListener(e -> apply());
 		combatEnabled.addActionListener(e -> apply());
 		critEnabled.addActionListener(e -> apply());
 		defenseEnabled.addActionListener(e -> apply());
@@ -44,8 +46,12 @@ final class SettingsTab extends JPanel {
 		content.add(left(showZeroStats));
 		content.add(left(showReforgeLine));
 		content.add(left(showRarityLine));
-		content.add(left(Ui.hint("Tooltip lines use the names, symbols, colours, order and percent settings defined in "
-				+ "the Statistics tab. Reforges additionally show in the colour defined in the Reforges tab.")));
+		content.add(left(showReforgeableLine));
+		content.add(left(Ui.hint("<html>Tooltip lines follow the Hypixel SkyBlock style: item name in the rarity colour, "
+				+ "statistics with a + sign (for example '❁ Damage: +310'), lore lines and the ability block of each item, "
+				+ "automatic 'This item can be reforged!' and rarity lines.<br>Names, symbols, colours, order and "
+				+ "percent settings come from the Statistics tab. Lore lines and the ability block are edited in the "
+				+ "Items tab. Reforges show in the colour defined in the Reforges tab.</html>")));
 		content.add(Box.createVerticalStrut(12));
 
 		content.add(left(Ui.sectionLabel("Combat integration")));
@@ -121,6 +127,7 @@ final class SettingsTab extends JPanel {
 		config.tooltips.showZeroStats = showZeroStats.isSelected();
 		config.tooltips.showReforgeLine = showReforgeLine.isSelected();
 		config.tooltips.showRarityLine = showRarityLine.isSelected();
+		config.tooltips.showReforgeableLine = showReforgeableLine.isSelected();
 		config.combat.enabled = combatEnabled.isSelected();
 		config.combat.critEnabled = critEnabled.isSelected();
 		config.combat.defenseEnabled = defenseEnabled.isSelected();
@@ -135,6 +142,7 @@ final class SettingsTab extends JPanel {
 			showZeroStats.setSelected(config.tooltips.showZeroStats);
 			showReforgeLine.setSelected(config.tooltips.showReforgeLine);
 			showRarityLine.setSelected(config.tooltips.showRarityLine);
+			showReforgeableLine.setSelected(config.tooltips.showReforgeableLine);
 			combatEnabled.setSelected(config.combat.enabled);
 			critEnabled.setSelected(config.combat.critEnabled);
 			defenseEnabled.setSelected(config.combat.defenseEnabled);

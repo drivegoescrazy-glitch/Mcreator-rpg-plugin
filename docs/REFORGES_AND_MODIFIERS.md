@@ -5,18 +5,32 @@
 Every item that participates in the RPG system needs an entry in the configuration (`items` map, keyed by item registry ID):
 
 ```json
-"minecraft:diamond_sword": {
-  "category": "SWORD",
+"minecraft:bow": {
+  "category": "BOW",
   "rarity": "LEGENDARY",
-  "stats": { "damage": 120.0, "strength": 50.0, "crit_chance": 10.0, "crit_damage": 35.0 },
-  "defaultReforge": "sharp"
+  "stats": { "damage": 310.0, "strength": 50.0, "crit_damage": 250.0, "attack_speed": 40.0 },
+  "lore": [
+    "{dark_gray}Shot Cooldown: {green}0.5s",
+    "{gold}Shortbow: Instantly shoots!",
+    "{red}☠ Requires Enderman Slayer 7."
+  ],
+  "abilityName": "Salvation",
+  "abilityActivation": "LEFT CLICK",
+  "abilityDescription": [ "Can be cast after landing {gold}3{gray} hits." ],
+  "abilityCostLabel": "Soulflow Cost",
+  "abilityCostValue": "1⸎",
+  "abilityCooldown": "0.25s",
+  "reforgeable": true
 }
 ```
 
 - **category** must be one of the configured categories (`SWORD`, `ARMOR`, `TOOL`, `ACCESSORY`, ...).
-- **rarity** must be one of the configured rarities; it selects rarity bonuses of reforges and the optional rarity tooltip line.
+- **rarity** must be one of the configured rarities; it selects rarity bonuses of reforges, the item name colour and the bottom rarity line (`LEGENDARY BOW`).
 - **stats** are base values. They are never modified by modifiers; every final value is calculated from them.
 - **defaultReforge** is optional. It applies as long as the item stack has no explicit reforge marker.
+- **lore** (optional) is a list of extra tooltip lines shown after the statistics, with colour markup tags such as `{gold}`, `{gray}`, `{red}`, `{aqua}`, `{dark_gray}`, `{#rrggbb}`, `{bold}` and `{reset}`. Maximum 20 lines × 200 characters.
+- **abilityName**, **abilityActivation**, **abilityDescription**, **abilityCostLabel**, **abilityCostValue** and **abilityCooldown** (optional) define the tooltip ability block (`Ability: Salvation LEFT CLICK`, description lines, `Soulflow Cost: 1⸎`, `Cooldown: 0.25s`). An empty `abilityName` hides the block. Limits: name 64, activation 32, description 20 × 200, cost label/value 48 each, cooldown 32 characters.
+- **reforgeable** (optional, default `true`) controls the `This item can be reforged!` tooltip line. Set it to `false` for items that must not show that line and the blank spacer above the rarity line.
 
 Items not listed in the configuration produce no tooltips and contribute no stats.
 
@@ -88,7 +102,7 @@ Example (from the server verification suite): a diamond sword with base damage `
 (120 + 5 + 10) * 1.10 = 148.5
 ```
 
-With 0 decimals the tooltip shows `❁ Damage: 149`. The same sword has strength `50 + 6 + 12 = 68`, crit chance `10 + 2 = 12%` and crit damage `35 + 5 + 10 = 50%`. Another check: `100` base damage plus Sharp's `8` flat bonus plus the `15` legendary bonus equals `123`, and the Sharp default reforge on the unchanged sword gives `120 + 8 + 15 = 143`.
+With 0 decimals the tooltip shows `❁ Damage: +149` (the value uses a `+` sign for positive values and zero, and `-` for negative values). The same sword has strength `50 + 6 + 12 = 68`, crit chance `10 + 2 = 12%` and crit damage `35 + 5 + 10 = 50%`. Its tooltip ends with `This item can be reforged!`, a blank spacer and `LEGENDARY SWORD`. Another check: `100` base damage plus Sharp's `8` flat bonus plus the `15` legendary bonus equals `123`, and the Sharp default reforge on the unchanged sword gives `120 + 8 + 15 = 143`.
 
 ## Persistent player modifiers
 

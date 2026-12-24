@@ -1,12 +1,13 @@
 {
   "rpg_stats": {
-    "latest": "1.2.0",
+    "latest": "1.3.0",
     "changes": [
-      "Weapon designer: new Texture option. Select a vanilla Minecraft texture (for example diamond_sword) or type any vanilla item ID. The created MCreator item uses that vanilla texture (minecraft:item/<texture>) and no texture file is added to the workspace.",
-      "Generated icons in the rarity colour are still available when no vanilla texture is selected.",
-      "Vanilla swords, axes and tools with a vanilla texture use the handheld item model, so they look like the vanilla item in hand.",
-      "Creative inventory tab names (for example 'Combat') are no longer shown in the tooltip of items with RPG statistics.",
-      "Items with RPG statistics still show the reforge and statistic lines at the top of the tooltip, hide the vanilla attribute lines and show the rarity at the bottom."
+      "New Hypixel SkyBlock style tooltips based on the Terminator item from the Hypixel SkyBlock Wiki: item name in the rarity colour, signed stat lines such as '❁ Damage: +310' with coloured symbol and value, extra lore lines, an ability block ('Ability: Salvation LEFT CLICK', description, cost and cooldown), 'This item can be reforged!' and a bold rarity and item type line ('LEGENDARY BOW') at the bottom.",
+      "New item fields: lore lines, ability name, activation, description, cost label, cost value and cooldown, plus a 'reforgeable' switch. Lore lines support colour markup tags such as {gold}, {gray}, {red}, {dark_gray}, {aqua} and {#rrggbb}.",
+      "New default Attack Speed stat (⚔, #FFFF55, percent) and a Terminator example bow (minecraft:bow) in the default example items and in the example configuration. 'Add example items' also adds a non-reforgeable example accessory (minecraft:nether_star).",
+      "New tooltip setting 'Show \"This item can be reforged!\" line' (on by default). 'Show rarity line' is now on by default and includes the item type (for example 'LEGENDARY SWORD'). Old configurations load with the new defaults.",
+      "New weapon designer interface: sleeker dark design with a sticky header and section navigation, rarity chips with a selected-rarity editor, expandable stat rows with symbol, colour, decimals and order options, lore and ability editors with colour-tag buttons, a reforgeable switch, a live SkyBlock-style tooltip preview with item icon, and a mobile layout with a bottom action bar and a bottom-sheet preview. Existing design files still load.",
+      "The item dialog in MCreator, the weapon designer export and the import support the new lore, ability and reforgeable fields."
     ]
   }
 }

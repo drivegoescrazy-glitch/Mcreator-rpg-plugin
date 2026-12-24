@@ -2,178 +2,631 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e16">
 <title>RPG Weapon Designer — MCreator RPG Statistics</title>
 <style>
   :root {
-    --bg: #14161b;
-    --panel: #1d2027;
-    --panel-2: #242832;
-    --line: #343a48;
-    --text: #e8eaf0;
-    --muted: #9aa3b5;
-    --accent: #5b8def;
-    --accent-2: #3f6fd1;
-    --danger: #e05d5d;
-    --ok: #4fc07a;
+    --bg: #0b0e16;
+    --panel: rgba(19, 24, 37, .88);
+    --panel-solid: #141a28;
+    --field: rgba(255, 255, 255, .045);
+    --field-hover: rgba(255, 255, 255, .075);
+    --line: rgba(255, 255, 255, .09);
+    --line-strong: rgba(255, 255, 255, .17);
+    --text: #eef1f8;
+    --muted: #9aa5bd;
+    --faint: #6f7a91;
+    --gold: #ffb84d;
+    --gold-2: #ff8f3d;
+    --cyan: #6be4ff;
+    --danger: #ff6b6b;
+    --ok: #5fe08f;
+    --radius: 18px;
+    --shadow: 0 20px 50px rgba(0, 0, 0, .42);
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; scroll-padding-top: 132px; }
   body {
     margin: 0;
-    background: var(--bg);
+    min-height: 100vh;
     color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-    font-size: 14px;
-    line-height: 1.45;
+    font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background:
+      radial-gradient(1100px 620px at 8% -8%, rgba(62, 96, 190, .28), transparent 60%),
+      radial-gradient(900px 600px at 105% 6%, rgba(168, 85, 247, .20), transparent 55%),
+      radial-gradient(800px 500px at 50% 110%, rgba(255, 160, 60, .10), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
   }
-  header {
-    padding: 18px 24px;
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: .4;
+    background-image: radial-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px);
+    background-size: 28px 28px;
+    -webkit-mask-image: linear-gradient(to bottom, #000, transparent 72%);
+    mask-image: linear-gradient(to bottom, #000, transparent 72%);
+  }
+  .header-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(11, 14, 22, .82);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
     border-bottom: 1px solid var(--line);
-    background: linear-gradient(180deg, #1b2030, #14161b);
   }
-  header h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: .3px; }
-  header p { margin: 0; color: var(--muted); }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 13px clamp(16px, 4vw, 36px);
+    max-width: 1360px;
+    margin: 0 auto;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand-mark {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    display: grid;
+    place-items: center;
+    font-size: 21px;
+    background: linear-gradient(145deg, #ffc857, #ff8f3d);
+    color: #1a1206;
+    box-shadow: 0 8px 24px rgba(255, 160, 60, .35);
+    flex: 0 0 auto;
+  }
+  .brand-text { min-width: 0; }
+  .brand h1 {
+    margin: 0;
+    font-size: 17px;
+    letter-spacing: .2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand p {
+    margin: 1px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .topbar-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+  .section-nav {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 9px clamp(16px, 4vw, 36px);
+    border-top: 1px solid var(--line);
+    scrollbar-width: none;
+    max-width: 1360px;
+    margin: 0 auto;
+  }
+  .section-nav::-webkit-scrollbar { display: none; }
+  .section-nav a {
+    flex: 0 0 auto;
+    text-decoration: none;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    transition: color .15s ease, background .15s ease, border-color .15s ease;
+  }
+  .section-nav a:hover { color: var(--text); background: var(--field); border-color: var(--line); }
+
   .layout {
     display: grid;
-    grid-template-columns: minmax(420px, 1.35fr) minmax(320px, 1fr);
-    gap: 18px;
-    padding: 18px 24px 64px;
+    grid-template-columns: minmax(0, 1.15fr) minmax(340px, .85fr);
+    gap: clamp(16px, 2.4vw, 28px);
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 22px clamp(14px, 3.4vw, 36px) 90px;
     align-items: start;
   }
-  @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
-  .panel {
+  .editor { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .card {
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 14px 16px 16px;
-    margin-bottom: 16px;
+    border-radius: var(--radius);
+    padding: clamp(16px, 2vw, 22px);
+    box-shadow: var(--shadow);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    min-width: 0;
   }
-  .panel h2 {
-    margin: 0 0 12px;
-    font-size: 15px;
+  .card-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+  .step {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--gold);
+    background: rgba(255, 184, 77, .12);
+    border: 1px solid rgba(255, 184, 77, .28);
+  }
+  .card h2 { margin: 0; font-size: 16px; letter-spacing: .2px; }
+  .card-head p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+  .hint { color: var(--muted); font-size: 12.5px; margin: 10px 0 0; line-height: 1.5; }
+  .hint code, .hint .badge { font-size: 11px; }
+
+  button { font: inherit; cursor: pointer; border: 0; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 16px;
+    border-radius: 12px;
+    font-weight: 650;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--field);
+    border: 1px solid var(--line-strong);
+    transition: transform .15s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--field-hover); border-color: rgba(255, 255, 255, .26); }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary {
+    background: linear-gradient(135deg, #ffc857, #ff9a3d);
+    color: #1b1205;
+    border-color: transparent;
+    box-shadow: 0 10px 24px rgba(255, 150, 60, .28);
+  }
+  .btn.primary:hover { background: linear-gradient(135deg, #ffd36b, #ffa548); box-shadow: 0 12px 28px rgba(255, 150, 60, .4); }
+  .btn.ghost { background: transparent; }
+  .btn.danger { color: #ffd1d1; background: rgba(255, 90, 90, .12); border-color: rgba(255, 90, 90, .35); }
+  .btn.danger:hover { background: rgba(255, 90, 90, .2); }
+  .btn.small { min-height: 36px; padding: 0 12px; font-size: 13px; border-radius: 10px; }
+  .btn.icon { width: 40px; min-height: 40px; padding: 0; border-radius: 11px; flex: 0 0 auto; }
+  .btn.icon.active { color: var(--gold); border-color: rgba(255, 184, 77, .45); background: rgba(255, 184, 77, .1); }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field > label, .field-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .09em;
     text-transform: uppercase;
-    letter-spacing: .8px;
-    color: #c8d2ea;
+    color: var(--muted);
   }
-  .row { display: grid; grid-template-columns: 150px 1fr; gap: 8px 10px; align-items: center; margin-bottom: 8px; }
-  .row label { color: var(--muted); }
-  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px 10px; margin-bottom: 8px; }
-  .grid-3 label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 3px; }
-  input[type=text], input[type=number], select {
+  input[type=text], input[type=number], select, textarea {
     width: 100%;
-    background: var(--panel-2);
+    min-width: 0;
+    color: var(--text);
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 14px;
+    transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+  }
+  input:hover, select:hover, textarea:hover { background: var(--field-hover); }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: rgba(107, 228, 255, .7);
+    box-shadow: 0 0 0 3px rgba(107, 228, 255, .16);
+    background: rgba(255, 255, 255, .06);
+  }
+  input::placeholder, textarea::placeholder { color: var(--faint); }
+  textarea { resize: vertical; min-height: 104px; line-height: 1.55; }
+  input[type=color] {
+    width: 48px;
+    height: 42px;
+    padding: 3px;
+    border-radius: 11px;
+    background: var(--field);
+    border: 1px solid var(--line);
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+  input[type=checkbox] { width: 18px; height: 18px; accent-color: #ffb84d; cursor: pointer; }
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 34px;
+    background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .grid-2:last-child, .grid-3:last-child { margin-bottom: 0; }
+  .badge {
+    display: inline-block;
+    font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    padding: 4px 7px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, .06);
+    color: var(--muted);
+    border: 1px solid var(--line);
+    vertical-align: middle;
+  }
+
+  .segmented {
+    display: inline-flex;
+    padding: 4px;
+    gap: 4px;
+    border-radius: 13px;
+    background: rgba(0, 0, 0, .25);
+    border: 1px solid var(--line);
+    max-width: 100%;
+  }
+  .segmented button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 8px 14px;
+    border-radius: 9px;
+    font-weight: 600;
+    font-size: 13px;
+    min-height: 38px;
+    white-space: nowrap;
+  }
+  .segmented button.active {
+    background: linear-gradient(135deg, rgba(255, 200, 87, .22), rgba(255, 143, 61, .18));
+    color: #ffd98a;
+    box-shadow: inset 0 0 0 1px rgba(255, 184, 77, .35);
+  }
+  .subpanel {
+    margin-top: 12px;
+    padding: 14px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, .18);
+    border: 1px solid var(--line);
+  }
+  .subpanel .grid-2 { margin-bottom: 0; }
+
+  .rarity-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .rarity-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--field);
     border: 1px solid var(--line);
     color: var(--text);
-    border-radius: 6px;
-    padding: 7px 9px;
-    font: inherit;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: .03em;
   }
-  input[type=color] {
-    width: 100%;
-    height: 34px;
-    background: var(--panel-2);
+  .rarity-chip:hover { background: var(--field-hover); }
+  .rarity-chip .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 10px currentColor;
+    flex: 0 0 auto;
+  }
+  .rarity-chip.active {
+    background: rgba(255, 255, 255, .08);
+    border-color: currentColor;
+    box-shadow: inset 0 0 0 1px currentColor, 0 8px 20px rgba(0, 0, 0, .3);
+  }
+  .rarity-editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) auto 104px auto;
+    gap: 10px;
+    align-items: end;
+    margin-bottom: 14px;
+  }
+  .add-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    align-items: end;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line);
+  }
+
+  .stat-list { display: flex; flex-direction: column; gap: 8px; }
+  .stat-row {
     border: 1px solid var(--line);
-    border-radius: 6px;
-    padding: 2px;
-  }
-  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-  input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
-  button {
-    background: var(--accent);
-    color: #fff;
-    border: 0;
-    border-radius: 7px;
-    padding: 8px 14px;
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  button:hover { background: var(--accent-2); }
-  button.secondary { background: var(--panel-2); border: 1px solid var(--line); color: var(--text); }
-  button.secondary:hover { background: #2e3442; }
-  button.danger { background: #5a2a2a; border: 1px solid #7a3a3a; color: #ffc9c9; }
-  button.small { padding: 4px 9px; font-size: 12px; font-weight: 500; }
-  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
-  .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { padding: 6px 4px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
-  th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .6px; font-weight: 600; }
-  td input[type=text], td input[type=number], td select { padding: 5px 7px; }
-  .rarity-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
-  .rarity-item {
-    display: flex; align-items: center; gap: 8px;
-    padding: 6px 8px;
-    background: var(--panel-2);
-    border: 1px solid var(--line);
-    border-radius: 7px;
-  }
-  .rarity-item.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
-  .rarity-item .name { flex: 1; font-weight: 700; cursor: pointer; }
-  .rarity-item input[type=color] { width: 44px; height: 28px; }
-  .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: middle; border: 1px solid #0006; }
-  .stat-card {
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 9px 10px;
-    margin-bottom: 8px;
-    background: var(--panel-2);
-  }
-  .stat-card.off { opacity: .55; }
-  .stat-card .head { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
-  .stat-card .head .title { flex: 1; font-weight: 600; }
-  .stat-fields { display: grid; grid-template-columns: 70px 1.4fr 56px 1fr 58px 58px 44px; gap: 6px; align-items: end; }
-  .stat-fields label { display: block; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 2px; }
-  .preview-wrap { position: sticky; top: 14px; }
-  .mc-tooltip {
-    background: #100010f2;
-    border: 2px solid #22056e;
-    border-radius: 4px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .025);
     padding: 10px 12px;
-    font-family: "Minecraft", "Consolas", "Courier New", monospace;
-    font-size: 15px;
-    line-height: 1.55;
-    box-shadow: 0 0 0 2px #100010, 0 10px 30px #0009;
-    min-height: 90px;
-    white-space: pre-wrap;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    gap: 10px;
+    align-items: center;
+    transition: border-color .15s ease, opacity .15s ease, background .15s ease;
   }
-  .mc-tooltip .tt-name { font-weight: 700; }
-  .mc-tooltip .tt-line { text-shadow: 2px 2px 0 #0008; }
-  .mc-tooltip .tt-bold { font-weight: 700; }
-  .mc-tooltip .tt-rarity { font-weight: 700; margin-top: 4px; }
-  .mc-tooltip .tt-hidden { color: #6b6b7a; font-style: italic; margin-top: 6px; font-size: 12px; }
-  #status { margin-top: 8px; font-size: 12px; min-height: 18px; }
-  #status.ok { color: var(--ok); }
-  #status.err { color: var(--danger); }
-  .file-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+  .stat-row:hover { border-color: var(--line-strong); }
+  .stat-row.off { opacity: .55; }
+  .stat-row .toggle { display: grid; place-items: center; }
+  .stat-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .stat-symbol { font-size: 17px; line-height: 1; width: 22px; text-align: center; flex: 0 0 auto; }
+  .stat-title .name { font-weight: 650; font-size: 14px; }
+  .stat-row .value-input { width: 100px; text-align: right; font-variant-numeric: tabular-nums; }
+  .stat-options {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+  }
+  .percent-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    align-self: end;
+    min-height: 42px;
+    font-size: 13px;
+    color: var(--muted);
+      }
+  .stat-options .btn.danger { align-self: end; }
+
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tag {
+    font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    padding: 7px 9px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    transition: color .15s ease, border-color .15s ease, background .15s ease;
+  }
+  .tag:hover { color: var(--text); border-color: var(--line-strong); background: var(--field-hover); }
+  .switch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--text);
+    cursor: pointer;
+    padding: 11px 13px;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, .03);
+    border: 1px solid var(--line);
+    margin-top: 4px;
+  }
+  .switch input { flex: 0 0 auto; }
+  .export-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  .preview-col { position: sticky; top: 128px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .preview-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .preview-head h2 { margin: 0; font-size: 16px; }
+  .preview-stage {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 18px;
+    border-radius: 14px;
+    background: radial-gradient(circle at 50% 0%, rgba(74, 44, 140, .35), transparent 70%), rgba(4, 6, 12, .6);
+    border: 1px solid var(--line);
+    overflow: auto;
+  }
+  .item-preview { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 76px; }
+  .item-icon {
+    width: 58px;
+    height: 58px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    font-size: 26px;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, .25);
+    background: linear-gradient(145deg, var(--icon-a, #ffaa00), var(--icon-b, #7a4a00));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 10px 24px rgba(0, 0, 0, .45);
+    text-shadow: 0 2px 0 rgba(0, 0, 0, .35);
+  }
+  .item-preview small {
+    color: var(--muted);
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    text-align: center;
+    line-height: 1.35;
+  }
+  .mc-tooltip {
+    flex: 1 1 auto;
+    min-width: 0;
+    background: #100010;
+    border: 2px solid #22006e;
+    border-radius: 3px;
+    box-shadow: 0 0 0 2px #06020d, inset 0 0 0 2px #100010, 0 18px 40px rgba(0, 0, 0, .55);
+    padding: 10px 12px 12px;
+    font-family: "Minecraft", ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+    font-size: 13.5px;
+    line-height: 1.62;
+    color: #aaaaaa;
+    text-shadow: 2px 2px 0 rgba(0, 0, 0, .55);
+    overflow-wrap: anywhere;
+  }
+  .mc-tooltip .tt-name { font-size: 15px; margin-bottom: 2px; }
+  .mc-tooltip .tt-bold { font-weight: 800; }
+  .mc-tooltip .tt-gap { height: 8px; }
+  .mc-tooltip .tt-line { min-height: 1.2em; }
+  .tips ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12.8px; line-height: 1.6; }
+  .tips li { margin-bottom: 4px; }
+  .tips code { font-size: 11.5px; color: #c8d2ea; }
+
+  .mobile-bar { display: none; }
+  .sheet-backdrop { display: none; }
+  .preview-close { display: none; }
+
+  #status {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    transform: translate(-50%, 12px);
+    z-index: 90;
+    max-width: min(92vw, 560px);
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    background: #1a2233;
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, .5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+    text-align: center;
+  }
+  #status.show { opacity: 1; transform: translate(-50%, 0); }
+  #status.ok { color: #b9ffd0; border-color: rgba(95, 224, 143, .4); }
+  #status.err { color: #ffc7c7; border-color: rgba(255, 107, 107, .45); }
+
+  @media (max-width: 980px) {
+    html { scroll-padding-top: 108px; }
+    .layout { grid-template-columns: 1fr; padding-bottom: 116px; }
+    .topbar-actions { display: none; }
+    .preview-col {
+      position: fixed;
+      z-index: 60;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      top: auto;
+      max-height: 88dvh;
+      overflow: auto;
+      padding: 14px 14px calc(88px + env(safe-area-inset-bottom));
+      background: #0d111c;
+      border-top: 1px solid var(--line-strong);
+      border-radius: 22px 22px 0 0;
+      box-shadow: 0 -24px 60px rgba(0, 0, 0, .6);
+      transform: translateY(105%);
+      transition: transform .28s cubic-bezier(.2, .8, .2, 1), visibility .28s;
+      visibility: hidden;
+    }
+    body.preview-open .preview-col { transform: translateY(0); visibility: visible; }
+    body.preview-open .sheet-backdrop {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(3, 5, 10, .6);
+      -webkit-backdrop-filter: blur(2px);
+      backdrop-filter: blur(2px);
+    }
+    .preview-close { display: inline-flex; }
+    .mobile-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.2fr;
+      gap: 8px;
+      position: fixed;
+      z-index: 70;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      background: rgba(11, 14, 22, .94);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      border-top: 1px solid var(--line);
+    }
+    .mobile-bar .btn { width: 100%; padding: 0 10px; }
+    #status { bottom: 96px; }
+  }
+  @media (max-width: 640px) {
+    input[type=text], input[type=number], select, textarea { font-size: 16px; }
+    .brand p { display: none; }
+    .brand h1 { font-size: 16px; }
+    .brand-mark { width: 38px; height: 38px; font-size: 19px; border-radius: 12px; }
+    .section-nav { padding-top: 8px; padding-bottom: 8px; }
+    .card { border-radius: 16px; }
+    .btn { min-height: 44px; }
+    .btn.small { min-height: 38px; }
+    .btn.icon { min-height: 42px; width: 42px; }
+    .stat-row .value-input { width: 90px; }
+    .rarity-editor { grid-template-columns: 1fr 1fr; }
+    .rarity-editor .btn { width: 100%; }
+    .preview-stage { flex-direction: column; align-items: stretch; padding: 14px; }
+    .item-preview { flex-direction: row; width: auto; align-items: center; gap: 10px; }
+    .item-preview small { text-align: left; }
+    .item-icon { width: 46px; height: 46px; font-size: 21px; border-radius: 12px; }
+    .mc-tooltip { font-size: 13.5px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition-duration: .01ms !important; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>RPG Weapon Designer</h1>
-  <p>Design a weapon with rarities, names and statistics, then export it and import it in MCreator with the <strong>RPG Statistics</strong> tab (Items &rarr; Import weapon design...).</p>
-</header>
+<div class="header-wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">⚔</div>
+      <div class="brand-text">
+        <h1>RPG Weapon Designer</h1>
+        <p>Hypixel SkyBlock tooltip builder for MCreator</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="btn ghost" id="topLoadBtn">Load</button>
+      <button type="button" class="btn ghost" id="topResetBtn">Reset</button>
+      <button type="button" class="btn primary" id="topExportBtn">Export .json</button>
+    </div>
+  </header>
+  <nav class="section-nav" aria-label="Designer sections">
+    <a href="#sec-weapon">Weapon</a>
+    <a href="#sec-texture">Texture</a>
+    <a href="#sec-rarity">Rarity</a>
+    <a href="#sec-stats">Statistics</a>
+    <a href="#sec-lore">Lore &amp; Ability</a>
+    <a href="#sec-export">Export</a>
+  </nav>
+</div>
 
-<div class="layout">
-  <div>
-    <div class="panel">
-      <h2>Weapon</h2>
-      <div class="row">
-        <label for="weaponName">Weapon name</label>
-        <input id="weaponName" type="text" value="Ember Blade" maxlength="64">
-      </div>
-      <div class="row">
-        <label for="registryName">Item ID</label>
-        <input id="registryName" type="text" value="ember_blade" maxlength="48">
-      </div>
-      <div class="hint">The item ID is the registry name (lowercase letters, digits and underscores). The MCreator item element is named after it, for example <span class="badge">EmberBlade</span>.</div>
-      <div class="grid-3" style="margin-top:10px">
+<main class="layout">
+  <div class="editor">
+    <section class="card" id="sec-weapon">
+      <div class="card-head">
+        <div class="step">1</div>
         <div>
+          <h2>Weapon</h2>
+          <p>Name, item type and base properties of the MCreator item.</p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="weaponName">Weapon name</label>
+          <input id="weaponName" type="text" value="Terminator" maxlength="64">
+        </div>
+        <div class="field">
+          <label for="registryName">Item ID</label>
+          <input id="registryName" type="text" value="terminator" maxlength="48">
+        </div>
+      </div>
+      <p class="hint">The item ID is the registry name (lowercase letters, digits and underscores). The MCreator item element is named after it, for example <span class="badge" id="elementBadge">Terminator</span>.</p>
+      <div class="grid-3" style="margin-top:12px">
+        <div class="field">
           <label for="category">Category</label>
           <select id="category">
             <option value="SWORD">SWORD</option>
             <option value="AXE">AXE</option>
-            <option value="BOW">BOW</option>
+            <option value="BOW" selected>BOW</option>
             <option value="CROSSBOW">CROSSBOW</option>
             <option value="TOOL">TOOL</option>
             <option value="ARMOR">ARMOR</option>
@@ -181,221 +634,356 @@
             <option value="OTHER">OTHER</option>
           </select>
         </div>
-        <div>
+        <div class="field">
           <label for="attackDamage">Attack damage</label>
-          <input id="attackDamage" type="number" step="0.1" min="0" value="8">
+          <input id="attackDamage" type="number" step="0.1" min="0" value="1">
         </div>
-        <div>
+        <div class="field">
           <label for="attackSpeed">Attack speed</label>
           <input id="attackSpeed" type="number" step="0.1" min="0.1" value="1.6">
         </div>
-      </div>
-      <div class="grid-3">
-        <div>
+        <div class="field">
           <label for="durability">Durability (0 = none)</label>
-          <input id="durability" type="number" step="1" min="0" value="1560">
+          <input id="durability" type="number" step="1" min="0" value="0">
         </div>
-        <div>
+        <div class="field">
           <label for="createItem">Create MCreator item</label>
           <select id="createItem">
             <option value="true">Yes, add the item to MCreator</option>
             <option value="false">No, only add the RPG statistics</option>
           </select>
         </div>
-        <div>
+        <div class="field">
           <label for="defaultReforge">Default reforge (optional)</label>
-          <input id="defaultReforge" type="text" placeholder="sharp" value="sharp">
+          <input id="defaultReforge" type="text" placeholder="sharp" value="">
         </div>
       </div>
-      <div class="row">
-        <label for="textureMode">Texture</label>
-        <select id="textureMode">
-          <option value="generated">Generated icon (rarity colour)</option>
-          <option value="vanilla">Vanilla Minecraft texture</option>
-        </select>
-      </div>
-      <div id="vanillaTextureRow">
-        <div class="row">
-          <label for="vanillaTexture">Vanilla texture</label>
-          <select id="vanillaTexture">
-            <optgroup label="Swords">
-              <option value="wooden_sword">Wooden Sword (wooden_sword)</option>
-              <option value="stone_sword">Stone Sword (stone_sword)</option>
-              <option value="iron_sword">Iron Sword (iron_sword)</option>
-              <option value="golden_sword">Golden Sword (golden_sword)</option>
-              <option value="diamond_sword">Diamond Sword (diamond_sword)</option>
-              <option value="netherite_sword">Netherite Sword (netherite_sword)</option>
-            </optgroup>
-            <optgroup label="Axes">
-              <option value="wooden_axe">Wooden Axe (wooden_axe)</option>
-              <option value="stone_axe">Stone Axe (stone_axe)</option>
-              <option value="iron_axe">Iron Axe (iron_axe)</option>
-              <option value="golden_axe">Golden Axe (golden_axe)</option>
-              <option value="diamond_axe">Diamond Axe (diamond_axe)</option>
-              <option value="netherite_axe">Netherite Axe (netherite_axe)</option>
-            </optgroup>
-            <optgroup label="Pickaxes">
-              <option value="wooden_pickaxe">Wooden Pickaxe (wooden_pickaxe)</option>
-              <option value="stone_pickaxe">Stone Pickaxe (stone_pickaxe)</option>
-              <option value="iron_pickaxe">Iron Pickaxe (iron_pickaxe)</option>
-              <option value="golden_pickaxe">Golden Pickaxe (golden_pickaxe)</option>
-              <option value="diamond_pickaxe">Diamond Pickaxe (diamond_pickaxe)</option>
-              <option value="netherite_pickaxe">Netherite Pickaxe (netherite_pickaxe)</option>
-            </optgroup>
-            <optgroup label="Shovels">
-              <option value="wooden_shovel">Wooden Shovel (wooden_shovel)</option>
-              <option value="stone_shovel">Stone Shovel (stone_shovel)</option>
-              <option value="iron_shovel">Iron Shovel (iron_shovel)</option>
-              <option value="golden_shovel">Golden Shovel (golden_shovel)</option>
-              <option value="diamond_shovel">Diamond Shovel (diamond_shovel)</option>
-              <option value="netherite_shovel">Netherite Shovel (netherite_shovel)</option>
-            </optgroup>
-            <optgroup label="Hoes">
-              <option value="wooden_hoe">Wooden Hoe (wooden_hoe)</option>
-              <option value="stone_hoe">Stone Hoe (stone_hoe)</option>
-              <option value="iron_hoe">Iron Hoe (iron_hoe)</option>
-              <option value="golden_hoe">Golden Hoe (golden_hoe)</option>
-              <option value="diamond_hoe">Diamond Hoe (diamond_hoe)</option>
-              <option value="netherite_hoe">Netherite Hoe (netherite_hoe)</option>
-            </optgroup>
-            <optgroup label="Ranged and combat">
-              <option value="bow">Bow (bow)</option>
-              <option value="crossbow">Crossbow (crossbow)</option>
-              <option value="trident">Trident (trident)</option>
-              <option value="mace">Mace (mace)</option>
-              <option value="shield">Shield (shield)</option>
-              <option value="arrow">Arrow (arrow)</option>
-              <option value="spectral_arrow">Spectral Arrow (spectral_arrow)</option>
-            </optgroup>
-            <optgroup label="Armor">
-              <option value="leather_helmet">Leather Helmet (leather_helmet)</option>
-              <option value="leather_chestplate">Leather Chestplate (leather_chestplate)</option>
-              <option value="leather_leggings">Leather Leggings (leather_leggings)</option>
-              <option value="leather_boots">Leather Boots (leather_boots)</option>
-              <option value="chainmail_helmet">Chainmail Helmet (chainmail_helmet)</option>
-              <option value="chainmail_chestplate">Chainmail Chestplate (chainmail_chestplate)</option>
-              <option value="chainmail_leggings">Chainmail Leggings (chainmail_leggings)</option>
-              <option value="chainmail_boots">Chainmail Boots (chainmail_boots)</option>
-              <option value="iron_helmet">Iron Helmet (iron_helmet)</option>
-              <option value="iron_chestplate">Iron Chestplate (iron_chestplate)</option>
-              <option value="iron_leggings">Iron Leggings (iron_leggings)</option>
-              <option value="iron_boots">Iron Boots (iron_boots)</option>
-              <option value="golden_helmet">Golden Helmet (golden_helmet)</option>
-              <option value="golden_chestplate">Golden Chestplate (golden_chestplate)</option>
-              <option value="golden_leggings">Golden Leggings (golden_leggings)</option>
-              <option value="golden_boots">Golden Boots (golden_boots)</option>
-              <option value="diamond_helmet">Diamond Helmet (diamond_helmet)</option>
-              <option value="diamond_chestplate">Diamond Chestplate (diamond_chestplate)</option>
-              <option value="diamond_leggings">Diamond Leggings (diamond_leggings)</option>
-              <option value="diamond_boots">Diamond Boots (diamond_boots)</option>
-              <option value="netherite_helmet">Netherite Helmet (netherite_helmet)</option>
-              <option value="netherite_chestplate">Netherite Chestplate (netherite_chestplate)</option>
-              <option value="netherite_leggings">Netherite Leggings (netherite_leggings)</option>
-              <option value="netherite_boots">Netherite Boots (netherite_boots)</option>
-              <option value="turtle_helmet">Turtle Shell (turtle_helmet)</option>
-              <option value="elytra">Elytra (elytra)</option>
-            </optgroup>
-            <optgroup label="Tools and items">
-              <option value="fishing_rod">Fishing Rod (fishing_rod)</option>
-              <option value="shears">Shears (shears)</option>
-              <option value="flint_and_steel">Flint and Steel (flint_and_steel)</option>
-              <option value="brush">Brush (brush)</option>
-              <option value="spyglass">Spyglass (spyglass)</option>
-              <option value="compass">Compass (compass)</option>
-              <option value="clock">Clock (clock)</option>
-              <option value="stick">Stick (stick)</option>
-              <option value="blaze_rod">Blaze Rod (blaze_rod)</option>
-              <option value="bone">Bone (bone)</option>
-              <option value="ender_pearl">Ender Pearl (ender_pearl)</option>
-              <option value="fire_charge">Fire Charge (fire_charge)</option>
-              <option value="snowball">Snowball (snowball)</option>
-              <option value="slime_ball">Slimeball (slime_ball)</option>
-              <option value="heart_of_the_sea">Heart of the Sea (heart_of_the_sea)</option>
-              <option value="nether_star">Nether Star (nether_star)</option>
-              <option value="diamond">Diamond (diamond)</option>
-              <option value="emerald">Emerald (emerald)</option>
-              <option value="gold_ingot">Gold Ingot (gold_ingot)</option>
-              <option value="iron_ingot">Iron Ingot (iron_ingot)</option>
-              <option value="netherite_ingot">Netherite Ingot (netherite_ingot)</option>
-              <option value="apple">Apple (apple)</option>
-              <option value="golden_apple">Golden Apple (golden_apple)</option>
-              <option value="enchanted_golden_apple">Enchanted Golden Apple (enchanted_golden_apple)</option>
-              <option value="bread">Bread (bread)</option>
-              <option value="cooked_beef">Steak (cooked_beef)</option>
-              <option value="potion">Potion (potion)</option>
-              <option value="experience_bottle">Bottle o' Enchanting (experience_bottle)</option>
-              <option value="totem_of_undying">Totem of Undying (totem_of_undying)</option>
-              <option value="prismarine_shard">Prismarine Shard (prismarine_shard)</option>
-              <option value="amethyst_shard">Amethyst Shard (amethyst_shard)</option>
-              <option value="echo_shard">Echo Shard (echo_shard)</option>
-              <option value="netherite_scrap">Netherite Scrap (netherite_scrap)</option>
-            </optgroup>
-          </select>
-        </div>
-        <div class="row">
-          <label for="vanillaTextureCustom">Other vanilla item ID</label>
-          <input id="vanillaTextureCustom" type="text" placeholder="for example golden_sword or minecraft:nether_star" maxlength="64">
+    </section>
+
+    <section class="card" id="sec-texture">
+      <div class="card-head">
+        <div class="step">2</div>
+        <div>
+          <h2>Texture</h2>
+          <p>Use a generated rarity icon or any vanilla Minecraft item texture.</p>
         </div>
       </div>
-      <div class="hint" id="textureHint"></div>
-    </div>
-
-    <div class="panel">
-      <h2>Rarity</h2>
-      <div class="rarity-list" id="rarityList"></div>
-      <div class="toolbar">
-        <input id="newRarityName" type="text" placeholder="New rarity name, for example MYTHIC" style="max-width:260px">
-        <input id="newRarityColor" type="color" value="#ff55ff" style="width:52px">
-        <button type="button" class="secondary" id="addRarityBtn">Add rarity</button>
+      <div class="segmented" role="group" aria-label="Texture source">
+        <button type="button" id="textureGeneratedBtn" aria-pressed="false">Generated icon</button>
+        <button type="button" id="textureVanillaBtn" class="active" aria-pressed="true">Vanilla texture</button>
       </div>
-      <div class="hint">Click a rarity to select it for the weapon. Change the name, colour or order directly in the list. The rarity line is shown at the bottom of the item tooltip.</div>
-    </div>
-
-    <div class="panel">
-      <h2>Statistics</h2>
-      <div id="statList"></div>
-      <div class="toolbar">
-        <input id="newStatName" type="text" placeholder="New statistic name, for example Mana Regen" style="max-width:260px">
-        <input id="newStatSymbol" type="text" placeholder="Symbol" style="width:80px" maxlength="3">
-        <input id="newStatColor" type="color" value="#55ffff" style="width:52px">
-        <button type="button" class="secondary" id="addStatBtn">Add statistic</button>
+      <div class="subpanel" id="vanillaTexturePanel">
+        <div class="grid-2">
+          <div class="field">
+            <label for="vanillaTexture">Vanilla texture</label>
+            <select id="vanillaTexture">
+              <optgroup label="Swords">
+                <option value="wooden_sword">Wooden Sword (wooden_sword)</option>
+                <option value="stone_sword">Stone Sword (stone_sword)</option>
+                <option value="iron_sword">Iron Sword (iron_sword)</option>
+                <option value="golden_sword">Golden Sword (golden_sword)</option>
+                <option value="diamond_sword">Diamond Sword (diamond_sword)</option>
+                <option value="netherite_sword">Netherite Sword (netherite_sword)</option>
+              </optgroup>
+              <optgroup label="Axes">
+                <option value="wooden_axe">Wooden Axe (wooden_axe)</option>
+                <option value="stone_axe">Stone Axe (stone_axe)</option>
+                <option value="iron_axe">Iron Axe (iron_axe)</option>
+                <option value="golden_axe">Golden Axe (golden_axe)</option>
+                <option value="diamond_axe">Diamond Axe (diamond_axe)</option>
+                <option value="netherite_axe">Netherite Axe (netherite_axe)</option>
+              </optgroup>
+              <optgroup label="Pickaxes">
+                <option value="wooden_pickaxe">Wooden Pickaxe (wooden_pickaxe)</option>
+                <option value="stone_pickaxe">Stone Pickaxe (stone_pickaxe)</option>
+                <option value="iron_pickaxe">Iron Pickaxe (iron_pickaxe)</option>
+                <option value="golden_pickaxe">Golden Pickaxe (golden_pickaxe)</option>
+                <option value="diamond_pickaxe">Diamond Pickaxe (diamond_pickaxe)</option>
+                <option value="netherite_pickaxe">Netherite Pickaxe (netherite_pickaxe)</option>
+              </optgroup>
+              <optgroup label="Shovels">
+                <option value="wooden_shovel">Wooden Shovel (wooden_shovel)</option>
+                <option value="stone_shovel">Stone Shovel (stone_shovel)</option>
+                <option value="iron_shovel">Iron Shovel (iron_shovel)</option>
+                <option value="golden_shovel">Golden Shovel (golden_shovel)</option>
+                <option value="diamond_shovel">Diamond Shovel (diamond_shovel)</option>
+                <option value="netherite_shovel">Netherite Shovel (netherite_shovel)</option>
+              </optgroup>
+              <optgroup label="Hoes">
+                <option value="wooden_hoe">Wooden Hoe (wooden_hoe)</option>
+                <option value="stone_hoe">Stone Hoe (stone_hoe)</option>
+                <option value="iron_hoe">Iron Hoe (iron_hoe)</option>
+                <option value="golden_hoe">Golden Hoe (golden_hoe)</option>
+                <option value="diamond_hoe">Diamond Hoe (diamond_hoe)</option>
+                <option value="netherite_hoe">Netherite Hoe (netherite_hoe)</option>
+              </optgroup>
+              <optgroup label="Ranged and combat">
+                <option value="bow" selected>Bow (bow)</option>
+                <option value="crossbow">Crossbow (crossbow)</option>
+                <option value="trident">Trident (trident)</option>
+                <option value="mace">Mace (mace)</option>
+                <option value="shield">Shield (shield)</option>
+                <option value="arrow">Arrow (arrow)</option>
+                <option value="spectral_arrow">Spectral Arrow (spectral_arrow)</option>
+              </optgroup>
+              <optgroup label="Armor">
+                <option value="leather_helmet">Leather Helmet (leather_helmet)</option>
+                <option value="leather_chestplate">Leather Chestplate (leather_chestplate)</option>
+                <option value="leather_leggings">Leather Leggings (leather_leggings)</option>
+                <option value="leather_boots">Leather Boots (leather_boots)</option>
+                <option value="chainmail_helmet">Chainmail Helmet (chainmail_helmet)</option>
+                <option value="chainmail_chestplate">Chainmail Chestplate (chainmail_chestplate)</option>
+                <option value="chainmail_leggings">Chainmail Leggings (chainmail_leggings)</option>
+                <option value="chainmail_boots">Chainmail Boots (chainmail_boots)</option>
+                <option value="iron_helmet">Iron Helmet (iron_helmet)</option>
+                <option value="iron_chestplate">Iron Chestplate (iron_chestplate)</option>
+                <option value="iron_leggings">Iron Leggings (iron_leggings)</option>
+                <option value="iron_boots">Iron Boots (iron_boots)</option>
+                <option value="golden_helmet">Golden Helmet (golden_helmet)</option>
+                <option value="golden_chestplate">Golden Chestplate (golden_chestplate)</option>
+                <option value="golden_leggings">Golden Leggings (golden_leggings)</option>
+                <option value="golden_boots">Golden Boots (golden_boots)</option>
+                <option value="diamond_helmet">Diamond Helmet (diamond_helmet)</option>
+                <option value="diamond_chestplate">Diamond Chestplate (diamond_chestplate)</option>
+                <option value="diamond_leggings">Diamond Leggings (diamond_leggings)</option>
+                <option value="diamond_boots">Diamond Boots (diamond_boots)</option>
+                <option value="netherite_helmet">Netherite Helmet (netherite_helmet)</option>
+                <option value="netherite_chestplate">Netherite Chestplate (netherite_chestplate)</option>
+                <option value="netherite_leggings">Netherite Leggings (netherite_leggings)</option>
+                <option value="netherite_boots">Netherite Boots (netherite_boots)</option>
+                <option value="turtle_helmet">Turtle Shell (turtle_helmet)</option>
+                <option value="elytra">Elytra (elytra)</option>
+              </optgroup>
+              <optgroup label="Tools and items">
+                <option value="fishing_rod">Fishing Rod (fishing_rod)</option>
+                <option value="shears">Shears (shears)</option>
+                <option value="flint_and_steel">Flint and Steel (flint_and_steel)</option>
+                <option value="brush">Brush (brush)</option>
+                <option value="spyglass">Spyglass (spyglass)</option>
+                <option value="compass">Compass (compass)</option>
+                <option value="clock">Clock (clock)</option>
+                <option value="stick">Stick (stick)</option>
+                <option value="blaze_rod">Blaze Rod (blaze_rod)</option>
+                <option value="bone">Bone (bone)</option>
+                <option value="ender_pearl">Ender Pearl (ender_pearl)</option>
+                <option value="fire_charge">Fire Charge (fire_charge)</option>
+                <option value="snowball">Snowball (snowball)</option>
+                <option value="slime_ball">Slimeball (slime_ball)</option>
+                <option value="heart_of_the_sea">Heart of the Sea (heart_of_the_sea)</option>
+                <option value="nether_star">Nether Star (nether_star)</option>
+                <option value="diamond">Diamond (diamond)</option>
+                <option value="emerald">Emerald (emerald)</option>
+                <option value="gold_ingot">Gold Ingot (gold_ingot)</option>
+                <option value="iron_ingot">Iron Ingot (iron_ingot)</option>
+                <option value="netherite_ingot">Netherite Ingot (netherite_ingot)</option>
+                <option value="apple">Apple (apple)</option>
+                <option value="golden_apple">Golden Apple (golden_apple)</option>
+                <option value="enchanted_golden_apple">Enchanted Golden Apple (enchanted_golden_apple)</option>
+                <option value="bread">Bread (bread)</option>
+                <option value="cooked_beef">Steak (cooked_beef)</option>
+                <option value="potion">Potion (potion)</option>
+                <option value="experience_bottle">Bottle o' Enchanting (experience_bottle)</option>
+                <option value="totem_of_undying">Totem of Undying (totem_of_undying)</option>
+                <option value="prismarine_shard">Prismarine Shard (prismarine_shard)</option>
+                <option value="amethyst_shard">Amethyst Shard (amethyst_shard)</option>
+                <option value="echo_shard">Echo Shard (echo_shard)</option>
+                <option value="netherite_scrap">Netherite Scrap (netherite_scrap)</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="field">
+            <label for="vanillaTextureCustom">Other vanilla item ID</label>
+            <input id="vanillaTextureCustom" type="text" placeholder="for example golden_sword or minecraft:nether_star" maxlength="64">
+          </div>
+        </div>
       </div>
-      <div class="hint">Tick a statistic to include it in the weapon. Values with <strong>Percent</strong> ticked are shown with % (50 means 50%). <strong>Order</strong> controls the line order on the tooltip (lower values come first).</div>
-    </div>
+      <p class="hint" id="textureHint"></p>
+    </section>
 
-    <div class="panel">
-      <h2>Export and import</h2>
-      <div class="file-row">
-        <button type="button" id="exportBtn">Export weapon file</button>
-        <button type="button" class="secondary" id="importBtn">Load design file...</button>
+    <section class="card" id="sec-rarity">
+      <div class="card-head">
+        <div class="step">3</div>
+        <div>
+          <h2>Rarity</h2>
+          <p>Click a rarity to use it for the weapon, then edit its name, colour or order.</p>
+        </div>
+      </div>
+      <div class="rarity-chips" id="rarityList" role="group" aria-label="Rarities"></div>
+      <div class="rarity-editor">
+        <div class="field">
+          <label for="rarityName">Selected rarity name</label>
+          <input id="rarityName" type="text" maxlength="32">
+        </div>
+        <div class="field">
+          <label for="rarityColor">Colour</label>
+          <input id="rarityColor" type="color" value="#ffaa00">
+        </div>
+        <div class="field">
+          <label for="rarityOrder">Order</label>
+          <input id="rarityOrder" type="number" step="1" value="40">
+        </div>
+        <button type="button" class="btn danger small" id="deleteRarityBtn">Remove</button>
+      </div>
+      <div class="add-row" style="margin-top:0; padding-top:0; border-top:0">
+        <div class="field">
+          <label for="newRarityName">New rarity name</label>
+          <input id="newRarityName" type="text" placeholder="for example MYTHIC" maxlength="32">
+        </div>
+        <div class="field">
+          <label for="newRarityColor">Colour</label>
+          <input id="newRarityColor" type="color" value="#ff55ff">
+        </div>
+        <button type="button" class="btn ghost" id="addRarityBtn">Add rarity</button>
+      </div>
+      <p class="hint">The rarity sets the item name colour, the rarity line colour (for example <span class="badge">LEGENDARY BOW</span>) and the generated icon colour.</p>
+    </section>
+
+    <section class="card" id="sec-stats">
+      <div class="card-head">
+        <div class="step">4</div>
+        <div>
+          <h2>Statistics</h2>
+          <p>Tick the stats of the weapon. Open ⚙ to change the name, symbol, colour or order.</p>
+        </div>
+      </div>
+      <div class="stat-list" id="statList"></div>
+      <div class="add-row">
+        <div class="field">
+          <label for="newStatName">New statistic name</label>
+          <input id="newStatName" type="text" placeholder="for example Mana Regen" maxlength="32">
+        </div>
+        <div class="field">
+          <label for="newStatSymbol">Symbol</label>
+          <input id="newStatSymbol" type="text" placeholder="✦" maxlength="3">
+        </div>
+        <div class="field">
+          <label for="newStatColor">Colour</label>
+          <input id="newStatColor" type="color" value="#55ffff">
+        </div>
+        <button type="button" class="btn ghost" id="addStatBtn">Add statistic</button>
+      </div>
+      <p class="hint">Values are shown with a <strong>+</strong> sign (or <strong>-</strong> for negative values), like Hypixel SkyBlock. Percent stats show <strong>%</strong> (50 means 50%). Lower order values come first.</p>
+    </section>
+
+    <section class="card" id="sec-lore">
+      <div class="card-head">
+        <div class="step">5</div>
+        <div>
+          <h2>Lore &amp; Ability</h2>
+          <p>Extra tooltip lines and an ability block, like the Terminator in Hypixel SkyBlock.</p>
+        </div>
+      </div>
+      <div class="field">
+        <label for="lore">Lore lines</label>
+        <textarea id="lore" rows="5" spellcheck="false">&#123;dark_gray}Shot Cooldown: &#123;green}0.5s
+&#123;gray}Shoots &#123;aqua}3&#123;gray} arrows at once.
+&#123;gray}Can damage endermen.
+&#123;red}Divides your Crit Chance by 4!
+&#123;gold}Shortbow: Instantly shoots!
+&#123;red}☠ Requires Enderman Slayer 7.</textarea>
+      </div>
+      <div class="tag-row" aria-label="Colour tags">
+        <button type="button" class="tag" data-tag="{gold}">{gold}</button>
+        <button type="button" class="tag" data-tag="{gray}">{gray}</button>
+        <button type="button" class="tag" data-tag="{red}">{red}</button>
+        <button type="button" class="tag" data-tag="{green}">{green}</button>
+        <button type="button" class="tag" data-tag="{aqua}">{aqua}</button>
+        <button type="button" class="tag" data-tag="{yellow}">{yellow}</button>
+        <button type="button" class="tag" data-tag="{dark_gray}">{dark_gray}</button>
+        <button type="button" class="tag" data-tag="{bold}">{bold}</button>
+      </div>
+      <p class="hint">One tooltip line per line. Click a tag to insert it. Colours: {gold}, {gray}, {red}, {green}, {aqua}, {dark_aqua}, {yellow}, {dark_gray}, {blue}, {light_purple}, {white} or a hex colour such as {#ff8800}. Also {bold}, {italic} and {reset}.</p>
+      <div class="grid-2" style="margin-top:14px">
+        <div class="field">
+          <label for="abilityName">Ability name</label>
+          <input id="abilityName" type="text" value="Salvation" maxlength="64" placeholder="Leave empty for no ability">
+        </div>
+        <div class="field">
+          <label for="abilityActivation">Activation key</label>
+          <input id="abilityActivation" type="text" value="LEFT CLICK" maxlength="32" placeholder="LEFT CLICK, RIGHT CLICK, SNEAK...">
+        </div>
+      </div>
+      <div class="field">
+        <label for="abilityDescription">Ability description</label>
+        <textarea id="abilityDescription" rows="3" spellcheck="false">Can be cast after landing &#123;gold}3&#123;gray} hits.
+Shoot a beam, penetrating up to &#123;yellow}5&#123;gray} enemies.
+The beam always crits.</textarea>
+      </div>
+      <div class="grid-3" style="margin-top:12px">
+        <div class="field">
+          <label for="abilityCostLabel">Cost label</label>
+          <input id="abilityCostLabel" type="text" value="Soulflow Cost" maxlength="48" placeholder="for example Mana Cost">
+        </div>
+        <div class="field">
+          <label for="abilityCostValue">Cost value</label>
+          <input id="abilityCostValue" type="text" value="1⸎" maxlength="48" placeholder="for example 50">
+        </div>
+        <div class="field">
+          <label for="abilityCooldown">Cooldown</label>
+          <input id="abilityCooldown" type="text" value="0.25s" maxlength="32" placeholder="for example 0.25s">
+        </div>
+      </div>
+      <label class="switch" for="reforgeable">
+        <input id="reforgeable" type="checkbox" checked>
+        <span>Reforgeable — show <strong>This item can be reforged!</strong></span>
+      </label>
+    </section>
+
+    <section class="card" id="sec-export">
+      <div class="card-head">
+        <div class="step">6</div>
+        <div>
+          <h2>Export &amp; Import</h2>
+          <p>Save the design and import it in MCreator.</p>
+        </div>
+      </div>
+      <div class="export-actions">
+        <button type="button" class="btn primary" id="exportBtn">Export weapon file</button>
+        <button type="button" class="btn ghost" id="importBtn">Load design file...</button>
         <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
-        <button type="button" class="secondary" id="resetBtn">Reset to defaults</button>
+        <button type="button" class="btn ghost" id="resetBtn">Reset to defaults</button>
       </div>
-      <div class="hint">Export saves a <code>.rpgstats.json</code> file. In MCreator open the workspace, select <strong>RPG Statistics</strong>, go to <strong>Items</strong> and click <strong>Import weapon design...</strong>, then choose the exported file. The plugin adds the statistics, rarity and item definition and creates the MCreator item (with texture, attack damage and attack speed). When <strong>Vanilla Minecraft texture</strong> is selected, the item uses that Minecraft texture directly and no texture file is added. Then click <strong>Build</strong> in MCreator.</div>
-      <div id="status"></div>
-    </div>
+      <p class="hint">Export saves a <code>.rpgstats.json</code> file. In MCreator open the workspace, select <strong>RPG Statistics</strong>, go to <strong>Items</strong> and click <strong>Import weapon design...</strong>, then choose the exported file. The plugin adds the statistics, rarity and item definition and creates the MCreator item with the selected texture. Then click <strong>Build</strong> in MCreator.</p>
+    </section>
   </div>
 
-  <div class="preview-wrap">
-    <div class="panel">
-      <h2>Tooltip preview</h2>
-      <div class="mc-tooltip" id="preview"></div>
-      <div class="hint">The RPG statistics are shown at the top of the tooltip below the item name. The default vanilla attribute lines ("When in Main Hand...") are hidden for items with RPG statistics and the rarity line stays at the bottom.</div>
+  <aside class="preview-col" id="previewCol" aria-label="Tooltip preview">
+    <div class="card preview-card">
+      <div class="preview-head">
+        <h2>Live tooltip</h2>
+        <button type="button" class="btn small ghost preview-close" id="previewCloseBtn">Close</button>
+      </div>
+      <div class="preview-stage">
+        <div class="item-preview">
+          <div class="item-icon" id="previewIcon">🏹</div>
+          <small id="previewItemLabel">LEGENDARY BOW</small>
+        </div>
+        <div class="mc-tooltip" id="preview"></div>
+      </div>
+      <p class="hint">The same order and colours as the plugin tooltip in game: reforge line, signed stats, lore lines, ability block, <strong>This item can be reforged!</strong> and the rarity line with the item type at the bottom.</p>
     </div>
-    <div class="panel">
-      <h2>How it works in game</h2>
-      <ul style="margin:0; padding-left:18px; color:var(--muted)">
-        <li>The item name is coloured with the MCreator rarity colour.</li>
-        <li>Statistics are recalculated live from base stats, the active reforge, upgrades and enchantments.</li>
-        <li>The reforge line is shown above the statistics when the item has a reforge.</li>
-        <li>The rarity name is shown in the rarity colour at the bottom.</li>
-        <li>Attack damage and attack speed are used by the weapon when it is held.</li>
-        <li>A vanilla Minecraft texture (for example <code>minecraft:item/diamond_sword</code>) can be used instead of a generated icon. No texture file is added to the workspace.</li>
-        <li>Creative inventory tab names are removed from the tooltip of items with RPG statistics.</li>
+    <div class="card tips">
+      <h2 style="margin:0 0 10px; font-size:16px">How it renders in game</h2>
+      <ul>
+        <li>The item name uses the rarity colour, for example gold for LEGENDARY.</li>
+        <li>Stats show a gray name and a stat-coloured value with a + sign: <code>❁ Damage: +310</code>.</li>
+        <li>Lore lines use the colour tags. Text without a tag is gray.</li>
+        <li>The ability header is gold and the activation key is bold yellow. The cost value is dark aqua and the cooldown value is green.</li>
+        <li>Reforgeable items show <code>This item can be reforged!</code> above the rarity line.</li>
+        <li>The last line is the rarity and item type, for example <code>LEGENDARY BOW</code>.</li>
+        <li>Vanilla attribute lines and creative inventory tab names are removed from RPG item tooltips.</li>
       </ul>
     </div>
-  </div>
+  </aside>
+</main>
+
+<div class="mobile-bar">
+  <button type="button" class="btn ghost" id="mobilePreviewBtn" aria-expanded="false">Tooltip</button>
+  <button type="button" class="btn ghost" id="mobileLoadBtn">Load</button>
+  <button type="button" class="btn primary" id="mobileExportBtn">Export</button>
 </div>
+<div class="sheet-backdrop" id="sheetBackdrop"></div>
+<div id="status" role="status" aria-live="polite"></div>
 
 <script>
 (function () {
@@ -413,23 +1001,58 @@
   ];
 
   const DEFAULT_STATS = [
-    { id: "damage", name: "Damage", symbol: "❁", color: "#ff5555", percent: false, decimals: 0, order: 10, description: "", enabled: true, value: 120 },
+    { id: "damage", name: "Damage", symbol: "❁", color: "#ff5555", percent: false, decimals: 0, order: 10, description: "", enabled: true, value: 310 },
     { id: "strength", name: "Strength", symbol: "❁", color: "#ff5555", percent: false, decimals: 0, order: 20, description: "", enabled: true, value: 50 },
-    { id: "crit_chance", name: "Crit Chance", symbol: "☣", color: "#5555ff", percent: true, decimals: 0, order: 30, description: "", enabled: true, value: 10 },
-    { id: "crit_damage", name: "Crit Damage", symbol: "☠", color: "#5555ff", percent: true, decimals: 0, order: 40, description: "", enabled: true, value: 35 },
+    { id: "crit_chance", name: "Crit Chance", symbol: "☣", color: "#5555ff", percent: true, decimals: 0, order: 30, description: "", enabled: false, value: 0 },
+    { id: "crit_damage", name: "Crit Damage", symbol: "☠", color: "#5555ff", percent: true, decimals: 0, order: 40, description: "", enabled: true, value: 250 },
+    { id: "attack_speed", name: "Attack Speed", symbol: "⚔", color: "#ffff55", percent: true, decimals: 0, order: 45, description: "", enabled: true, value: 40 },
     { id: "defense", name: "Defense", symbol: "❈", color: "#55ff55", percent: false, decimals: 0, order: 50, description: "", enabled: false, value: 0 },
     { id: "health", name: "Health", symbol: "❤", color: "#ff5555", percent: false, decimals: 0, order: 60, description: "", enabled: false, value: 0 },
     { id: "intelligence", name: "Intelligence", symbol: "✎", color: "#55ffff", percent: false, decimals: 0, order: 70, description: "", enabled: false, value: 0 },
     { id: "ferocity", name: "Ferocity", symbol: "⫽", color: "#ff5555", percent: false, decimals: 0, order: 80, description: "", enabled: false, value: 0 }
   ];
 
+  const DEFAULTS = {
+    weaponName: "Terminator",
+    registryName: "terminator",
+    category: "BOW",
+    attackDamage: "1",
+    attackSpeed: "1.6",
+    durability: "0",
+    createItem: "true",
+    defaultReforge: "",
+    textureMode: "vanilla",
+    vanillaTexture: "bow",
+    lore: "{dark_gray}Shot Cooldown: {green}0.5s\n{gray}Shoots {aqua}3{gray} arrows at once.\n{gray}Can damage endermen.\n{red}Divides your Crit Chance by 4!\n{gold}Shortbow: Instantly shoots!\n{red}☠ Requires Enderman Slayer 7.",
+    abilityName: "Salvation",
+    abilityActivation: "LEFT CLICK",
+    abilityDescription: "Can be cast after landing {gold}3{gray} hits.\nShoot a beam, penetrating up to {yellow}5{gray} enemies.\nThe beam always crits.",
+    abilityCostLabel: "Soulflow Cost",
+    abilityCostValue: "1⸎",
+    abilityCooldown: "0.25s",
+    reforgeable: true
+  };
+
+  const MARKUP_COLORS = {
+    black: "#000000", dark_blue: "#0000aa", dark_green: "#00aa00", dark_aqua: "#00aaaa", cyan: "#00aaaa",
+    dark_red: "#aa0000", dark_purple: "#aa00aa", purple: "#aa00aa", gold: "#ffaa00", orange: "#ffaa00",
+    gray: "#aaaaaa", grey: "#aaaaaa", dark_gray: "#555555", dark_grey: "#555555", blue: "#5555ff",
+    green: "#55ff55", aqua: "#55ffff", red: "#ff5555", light_purple: "#ff55ff", pink: "#ff55ff",
+    yellow: "#ffff55", white: "#ffffff"
+  };
+
+  const CATEGORY_GLYPH = { SWORD: "⚔", AXE: "🪓", BOW: "🏹", CROSSBOW: "🏹", TOOL: "⛏", ARMOR: "🛡", ACCESSORY: "💍", OTHER: "✦" };
+
   let state = {
     rarities: clone(DEFAULT_RARITIES),
     activeRarityId: "LEGENDARY",
     stats: clone(DEFAULT_STATS),
-    textureMode: "generated",
-    vanillaTexture: "diamond_sword"
+    textureMode: DEFAULTS.textureMode,
+    vanillaTexture: DEFAULTS.vanillaTexture
   };
+
+  let lastTextArea = null;
+  let statusTimer = null;
 
   const $ = (id) => document.getElementById(id);
 
@@ -447,6 +1070,14 @@
     return /^#[0-9a-fA-F]{6}$/.test(text) ? text.toLowerCase() : fallback;
   }
 
+  function shade(hex, amount) {
+    const color = normalizeColor(hex, "#ffffff");
+    const num = parseInt(color.slice(1), 16);
+    const channel = (value) => Math.max(0, Math.min(255, Math.round(value + 255 * amount)));
+    return "#" + [channel((num >> 16) & 255), channel((num >> 8) & 255), channel(num & 255)]
+      .map((value) => value.toString(16).padStart(2, "0")).join("");
+  }
+
   function normalizeId(value, fallback) {
     let text = String(value == null ? "" : value).trim().toLowerCase()
       .replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "");
@@ -455,11 +1086,27 @@
     return text.slice(0, 48);
   }
 
+  function normalizeRarityId(value, fallback) {
+    let text = String(value == null ? "" : value).trim().toUpperCase()
+      .replace(/[^A-Z0-9_]+/g, "_").replace(/^_+|_+$/g, "");
+    if (!text) text = fallback;
+    if (/^[0-9]/.test(text)) text = "R_" + text;
+    return text.slice(0, 32);
+  }
+
   function registryNameFrom(name) {
     const text = String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
       .replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
     let value = text || "rpg_weapon";
     if (/^[0-9]/.test(value)) value = "item_" + value;
+    return value.slice(0, 48);
+  }
+
+  function elementNameFrom(registryName) {
+    const parts = String(registryName || "").split(/[^A-Za-z0-9]+/).filter(Boolean);
+    let value = parts.map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase()).join("");
+    if (!value) value = "RpgWeapon";
+    if (/^[0-9]/.test(value)) value = "Item" + value;
     return value.slice(0, 48);
   }
 
@@ -476,24 +1123,73 @@
     return normalizeVanillaTexture($("vanillaTexture").value) || "diamond_sword";
   }
 
-  function updateTextureUi() {
-    const vanilla = state.textureMode === "vanilla";
-    $("vanillaTextureRow").style.display = vanilla ? "" : "none";
-    const hint = $("textureHint");
-    if (!vanilla) {
-      hint.textContent = "A 16x16 icon in the rarity colour is generated and added to the workspace item textures.";
-      return;
+  function linesOf(text) {
+    return String(text == null ? "" : text).split(/\r?\n/)
+      .map((line) => line.trim()).filter(Boolean).slice(0, 20)
+      .map((line) => line.slice(0, 200));
+  }
+
+  function linesFrom(value) {
+    if (Array.isArray(value)) {
+      return linesOf(value.filter((entry) => entry != null && typeof entry !== "string" ? String(entry) : entry).join("\n"));
     }
-    hint.innerHTML = "The item uses the vanilla Minecraft texture <span class=\"badge\">minecraft:item/"
-      + escapeHtml(currentVanillaTexture())
-      + "</span>. No texture file is added to the workspace. Vanilla model: "
-      + (/^(wooden|stone|iron|golden|diamond|netherite)_(sword|axe|pickaxe|shovel|hoe)$/.test(currentVanillaTexture())
-        || ["trident", "stick", "blaze_rod", "fishing_rod"].includes(currentVanillaTexture())
-        ? "held like a tool (handheld)." : "flat icon (generated).");
+    if (typeof value === "string") return linesOf(value);
+    return [];
+  }
+
+  function normalizeOrder(value) {
+    return Math.max(0, Math.min(3, parseInt(value, 10) || 0));
+  }
+
+  function formatSigned(value, decimals, percent) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return "+0" + (percent ? "%" : "");
+    const places = normalizeOrder(decimals);
+    let text = number.toFixed(places);
+    if (/^-0(\.0+)?$/.test(text)) text = text.slice(1);
+    return (text.startsWith("-") ? text : "+" + text) + (percent ? "%" : "");
+  }
+
+  function parseMarkup(text, baseColor) {
+    const input = String(text == null ? "" : text);
+    const base = normalizeColor(baseColor, "#aaaaaa");
+    let color = base;
+    let bold = false;
+    let italic = false;
+    let output = "";
+    let buffer = "";
+    const flush = () => {
+      if (!buffer) return;
+      const style = "color:" + color + (bold ? ";font-weight:800" : "") + (italic ? ";font-style:italic" : "");
+      output += '<span style="' + style + '">' + escapeHtml(buffer) + "</span>";
+      buffer = "";
+    };
+    let index = 0;
+    while (index < input.length) {
+      const current = input[index];
+      if (current === "{") {
+        const close = input.indexOf("}", index + 1);
+        if (close > index + 1) {
+          const tag = input.slice(index + 1, close).trim().toLowerCase();
+          let handled = true;
+          if (/^#[0-9a-f]{6}$/.test(tag)) { flush(); color = tag; }
+          else if (Object.prototype.hasOwnProperty.call(MARKUP_COLORS, tag)) { flush(); color = MARKUP_COLORS[tag]; }
+          else if (tag === "reset") { flush(); color = base; bold = false; italic = false; }
+          else if (tag === "bold" || tag === "b") { flush(); bold = true; }
+          else if (tag === "italic" || tag === "i") { flush(); italic = true; }
+          else handled = false;
+          if (handled) { index = close + 1; continue; }
+        }
+      }
+      buffer += current;
+      index++;
+    }
+    flush();
+    return output;
   }
 
   function activeRarity() {
-    let rarity = state.rarities.find((r) => r.id === state.activeRarityId);
+    let rarity = state.rarities.find((entry) => entry.id === state.activeRarityId);
     if (!rarity) {
       rarity = state.rarities[0] || { id: "COMMON", name: "COMMON", color: "#ffffff", order: 0 };
       state.activeRarityId = rarity.id;
@@ -501,11 +1197,28 @@
     return rarity;
   }
 
-  function formatNumber(value, decimals) {
-    const number = Number(value);
-    if (!isFinite(number)) return "0";
-    const places = Math.max(0, Math.min(3, parseInt(decimals, 10) || 0));
-    return number.toFixed(places);
+  function updateTextureUi() {
+    const vanilla = state.textureMode === "vanilla";
+    $("textureGeneratedBtn").classList.toggle("active", !vanilla);
+    $("textureVanillaBtn").classList.toggle("active", vanilla);
+    $("textureGeneratedBtn").setAttribute("aria-pressed", String(!vanilla));
+    $("textureVanillaBtn").setAttribute("aria-pressed", String(vanilla));
+    $("vanillaTexturePanel").hidden = !vanilla;
+    const hint = $("textureHint");
+    if (!vanilla) {
+      hint.innerHTML = "A 16x16 icon in the rarity colour is generated and added to the workspace item textures.";
+      return;
+    }
+    const id = currentVanillaTexture();
+    const handheld = /^(wooden|stone|iron|golden|diamond|netherite)_(sword|axe|pickaxe|shovel|hoe)$/.test(id)
+      || ["trident", "stick", "blaze_rod", "fishing_rod"].includes(id);
+    hint.innerHTML = "The item uses <span class=\"badge\">minecraft:item/" + escapeHtml(id)
+      + "</span>. No texture file is added to the workspace. Model: "
+      + (handheld ? "held like a tool (item/handheld)." : "flat icon (item/generated).");
+  }
+
+  function updateElementBadge() {
+    $("elementBadge").textContent = elementNameFrom($("registryName").value || registryNameFrom($("weaponName").value));
   }
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -515,99 +1228,169 @@
   function renderRarities() {
     const container = $("rarityList");
     container.innerHTML = "";
-    state.rarities.forEach((rarity, index) => {
-      const item = document.createElement("div");
-      item.className = "rarity-item" + (rarity.id === state.activeRarityId ? " active" : "");
-
-      const radio = document.createElement("input");
-      radio.type = "radio";
-      radio.name = "activeRarity";
-      radio.checked = rarity.id === state.activeRarityId;
-      radio.title = "Use this rarity for the weapon";
-      radio.addEventListener("change", () => {
+    state.rarities.forEach((rarity) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "rarity-chip" + (rarity.id === state.activeRarityId ? " active" : "");
+      chip.style.color = normalizeColor(rarity.color, "#ffffff");
+      chip.title = "Use " + rarity.name + " for the weapon";
+      chip.setAttribute("aria-pressed", String(rarity.id === state.activeRarityId));
+      const dot = document.createElement("span");
+      dot.className = "dot";
+      const label = document.createElement("span");
+      label.className = "rarity-label";
+      label.textContent = rarity.name;
+      chip.append(dot, label);
+      chip.addEventListener("click", () => {
         state.activeRarityId = rarity.id;
         renderRarities();
         renderPreview();
       });
-
-      const name = document.createElement("input");
-      name.type = "text";
-      name.className = "name";
-      name.value = rarity.name;
-      name.maxLength = 32;
-      name.style.color = normalizeColor(rarity.color, "#ffffff");
-      name.style.fontWeight = "700";
-      name.addEventListener("input", () => {
-        rarity.name = name.value;
-        name.style.color = normalizeColor(rarity.color, "#ffffff");
-        renderPreview();
-      });
-
-      const color = document.createElement("input");
-      color.type = "color";
-      color.value = normalizeColor(rarity.color, "#ffffff").slice(0, 7);
-      color.title = "Rarity colour";
-      color.addEventListener("input", () => {
-        rarity.color = color.value;
-        name.style.color = color.value;
-        renderPreview();
-      });
-
-      const order = document.createElement("input");
-      order.type = "number";
-      order.value = rarity.order;
-      order.title = "Order";
-      order.style.width = "70px";
-      order.addEventListener("input", () => { rarity.order = parseInt(order.value, 10) || 0; });
-
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "danger small";
-      remove.textContent = "×";
-      remove.title = "Remove rarity";
-      remove.disabled = state.rarities.length <= 1;
-      remove.addEventListener("click", () => {
-        if (state.rarities.length <= 1) return;
-        state.rarities.splice(index, 1);
-        if (!state.rarities.find((r) => r.id === state.activeRarityId))
-          state.activeRarityId = state.rarities[0].id;
-        renderRarities();
-        renderPreview();
-      });
-
-      item.append(radio, name, color, order, remove);
-      container.appendChild(item);
+      container.appendChild(chip);
     });
+    syncRarityEditor();
+  }
+
+  function syncRarityEditor() {
+    const rarity = activeRarity();
+    $("rarityName").value = rarity.name;
+    $("rarityColor").value = normalizeColor(rarity.color, "#ffffff").slice(0, 7);
+    $("rarityOrder").value = rarity.order;
+    $("deleteRarityBtn").disabled = state.rarities.length <= 1;
+  }
+
+  function statField(labelText, input) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "field";
+    const label = document.createElement("label");
+    label.textContent = labelText;
+    wrapper.append(label, input);
+    return wrapper;
   }
 
   function renderStats() {
     const container = $("statList");
     container.innerHTML = "";
     state.stats.forEach((stat, index) => {
-      const card = document.createElement("div");
-      card.className = "stat-card" + (stat.enabled ? "" : " off");
+      const row = document.createElement("div");
+      row.className = "stat-row" + (stat.enabled ? "" : " off");
+      row.dataset.statId = stat.id;
 
-      const head = document.createElement("div");
-      head.className = "head";
-
+      const toggleLabel = document.createElement("label");
+      toggleLabel.className = "toggle";
+      toggleLabel.title = "Include this statistic in the weapon";
       const toggle = document.createElement("input");
       toggle.type = "checkbox";
       toggle.checked = !!stat.enabled;
-      toggle.title = "Include this statistic in the weapon";
+      toggle.setAttribute("aria-label", "Include " + stat.name);
       toggle.addEventListener("change", () => {
         stat.enabled = toggle.checked;
-        card.classList.toggle("off", !stat.enabled);
+        row.classList.toggle("off", !stat.enabled);
+        renderPreview();
+      });
+      toggleLabel.appendChild(toggle);
+
+      const main = document.createElement("div");
+      main.className = "stat-main";
+      const title = document.createElement("div");
+      title.className = "stat-title";
+      const symbol = document.createElement("span");
+      symbol.className = "stat-symbol";
+      symbol.textContent = stat.symbol || "";
+      symbol.style.color = normalizeColor(stat.color, "#ffffff");
+      const name = document.createElement("span");
+      name.className = "name";
+      name.textContent = stat.name;
+      const badge = document.createElement("code");
+      badge.className = "badge";
+      badge.textContent = stat.id;
+      title.append(symbol, name, badge);
+      main.appendChild(title);
+
+      const valueInput = document.createElement("input");
+      valueInput.type = "number";
+      valueInput.className = "value-input";
+      valueInput.step = "0.1";
+      valueInput.value = stat.value;
+      valueInput.setAttribute("aria-label", stat.name + " value");
+      valueInput.addEventListener("input", () => { stat.value = valueInput.value; renderPreview(); });
+
+      const expand = document.createElement("button");
+      expand.type = "button";
+      expand.className = "btn icon ghost expand";
+      expand.textContent = "⚙";
+      expand.title = "Statistic options";
+      expand.setAttribute("aria-expanded", "false");
+
+      const options = document.createElement("div");
+      options.className = "stat-options";
+      options.hidden = true;
+
+      const nameInput = document.createElement("input");
+      nameInput.type = "text";
+      nameInput.value = stat.name;
+      nameInput.maxLength = 32;
+      nameInput.addEventListener("input", () => {
+        stat.name = nameInput.value;
+        name.textContent = nameInput.value;
         renderPreview();
       });
 
-      const title = document.createElement("div");
-      title.className = "title";
-      title.innerHTML = '<span class="swatch" style="background:' + normalizeColor(stat.color, "#ffffff") + '"></span>'
-        + escapeHtml(stat.name) + ' <span class="badge">' + escapeHtml(stat.id) + '</span>';
+      const symbolInput = document.createElement("input");
+      symbolInput.type = "text";
+      symbolInput.value = stat.symbol || "";
+      symbolInput.maxLength = 3;
+      symbolInput.addEventListener("input", () => {
+        stat.symbol = symbolInput.value;
+        symbol.textContent = symbolInput.value;
+        renderPreview();
+      });
+
+      const colorInput = document.createElement("input");
+      colorInput.type = "color";
+      colorInput.value = normalizeColor(stat.color, "#ffffff").slice(0, 7);
+      colorInput.addEventListener("input", () => {
+        stat.color = colorInput.value;
+        symbol.style.color = colorInput.value;
+        renderPreview();
+      });
+
+      const decimalsInput = document.createElement("input");
+      decimalsInput.type = "number";
+      decimalsInput.min = "0";
+      decimalsInput.max = "3";
+      decimalsInput.step = "1";
+      decimalsInput.value = stat.decimals;
+      decimalsInput.addEventListener("input", () => {
+        stat.decimals = normalizeOrder(decimalsInput.value);
+        renderPreview();
+      });
+
+      const orderInput = document.createElement("input");
+      orderInput.type = "number";
+      orderInput.step = "1";
+      orderInput.value = stat.order;
+      orderInput.addEventListener("input", () => {
+        stat.order = parseInt(orderInput.value, 10) || 0;
+        renderPreview();
+      });
+
+      const percentLabel = document.createElement("label");
+      percentLabel.className = "percent-check";
+      const percentInput = document.createElement("input");
+      percentInput.type = "checkbox";
+      percentInput.checked = !!stat.percent;
+      percentInput.addEventListener("change", () => {
+        stat.percent = percentInput.checked;
+        renderPreview();
+      });
+      const percentText = document.createElement("span");
+      percentText.textContent = "Percent (%)";
+      percentLabel.append(percentInput, percentText);
 
       const remove = document.createElement("button");
       remove.type = "button";
-      remove.className = "danger small";
+      remove.className = "btn danger small";
       remove.textContent = "Remove";
       remove.addEventListener("click", () => {
         state.stats.splice(index, 1);
@@ -615,83 +1398,35 @@
         renderPreview();
       });
 
-      head.append(toggle, title, remove);
+      options.append(
+        statField("Name", nameInput),
+        statField("Symbol", symbolInput),
+        statField("Colour", colorInput),
+        statField("Decimals", decimalsInput),
+        statField("Order", orderInput),
+        percentLabel,
+        remove
+      );
 
-      const fields = document.createElement("div");
-      fields.className = "stat-fields";
+      expand.addEventListener("click", () => {
+        options.hidden = !options.hidden;
+        expand.setAttribute("aria-expanded", String(!options.hidden));
+        expand.classList.toggle("active", !options.hidden);
+      });
 
-      fields.appendChild(field("Value", numberInput(stat.value, "0.1", (v) => { stat.value = v; renderPreview(); })));
-      fields.appendChild(field("Name", textInput(stat.name, 32, (v) => { stat.name = v; renderStats(); renderPreview(); })));
-      fields.appendChild(field("Symbol", textInput(stat.symbol, 3, (v) => { stat.symbol = v; renderPreview(); })));
-      fields.appendChild(field("Colour", colorInput(stat.color, (v) => { stat.color = v; renderStats(); renderPreview(); })));
-      fields.appendChild(field("Decimals", numberInput(stat.decimals, "1", (v) => {
-        stat.decimals = Math.max(0, Math.min(3, parseInt(v, 10) || 0)); renderPreview();
-      }, 0, 3)));
-      fields.appendChild(field("Order", numberInput(stat.order, "1", (v) => { stat.order = parseInt(v, 10) || 0; renderPreview(); })));
-
-      const percentLabel = document.createElement("label");
-      percentLabel.style.display = "flex";
-      percentLabel.style.flexDirection = "column";
-      percentLabel.style.alignItems = "center";
-      percentLabel.style.fontSize = "10px";
-      percentLabel.style.color = "var(--muted)";
-      percentLabel.style.textTransform = "uppercase";
-      percentLabel.textContent = "Percent";
-      const percent = document.createElement("input");
-      percent.type = "checkbox";
-      percent.checked = !!stat.percent;
-      percent.addEventListener("change", () => { stat.percent = percent.checked; renderPreview(); });
-      percentLabel.appendChild(percent);
-      fields.appendChild(percentLabel);
-
-      card.append(head, fields);
-      container.appendChild(card);
+      row.append(toggleLabel, main, valueInput, expand, options);
+      container.appendChild(row);
     });
   }
 
-  function field(labelText, input) {
-    const wrapper = document.createElement("div");
-    const label = document.createElement("label");
-    label.textContent = labelText;
-    wrapper.append(label, input);
-    return wrapper;
-  }
-
-  function textInput(value, maxLength, onInput) {
-    const input = document.createElement("input");
-    input.type = "text";
-    input.value = value == null ? "" : value;
-    input.maxLength = maxLength;
-    input.addEventListener("input", () => onInput(input.value));
-    return input;
-  }
-
-  function numberInput(value, step, onInput, min, max) {
-    const input = document.createElement("input");
-    input.type = "number";
-    input.step = step;
-    if (min != null) input.min = min;
-    if (max != null) input.max = max;
-    input.value = value;
-    input.addEventListener("input", () => onInput(input.value));
-    return input;
-  }
-
-  function colorInput(value, onInput) {
-    const input = document.createElement("input");
-    input.type = "color";
-    input.value = normalizeColor(value, "#ffffff").slice(0, 7);
-    input.addEventListener("input", () => onInput(input.value));
-    return input;
-  }
-
-  function renderPreview() {
-    const preview = $("preview");
+  function buildPreviewHtml() {
     const rarity = activeRarity();
+    const rarityColor = normalizeColor(rarity.color, "#ffffff");
     const name = $("weaponName").value || "Weapon";
+    const category = $("category").value || "OTHER";
     const parts = [];
-    parts.push('<div class="tt-name" style="color:' + normalizeColor(rarity.color, "#ffffff") + '">'
-      + escapeHtml(name) + "</div>");
+
+    parts.push('<div class="tt-name" style="color:' + rarityColor + '">' + escapeHtml(name) + "</div>");
 
     const reforge = $("defaultReforge").value.trim();
     if (reforge) {
@@ -699,19 +1434,63 @@
       parts.push('<div class="tt-line tt-bold" style="color:#ffffff">✦ ' + escapeHtml(reforgeName) + "</div>");
     }
 
-    const active = state.stats.filter((s) => s.enabled && Number(s.value) !== 0)
-      .slice().sort((a, b) => (a.order - b.order) || String(a.id).localeCompare(String(b.id)));
+    const active = state.stats.filter((stat) => stat.enabled && Number(stat.value) !== 0)
+      .slice().sort((a, b) => ((Number(a.order) || 0) - (Number(b.order) || 0)) || String(a.id).localeCompare(String(b.id)));
     active.forEach((stat) => {
-      const symbol = (stat.symbol || "").trim();
-      const line = (symbol ? symbol + " " : "") + stat.name + ": " + formatNumber(stat.value, stat.decimals)
-        + (stat.percent ? "%" : "");
-      parts.push('<div class="tt-line" style="color:' + normalizeColor(stat.color, "#ffffff") + '">'
-        + escapeHtml(line) + "</div>");
+      const color = normalizeColor(stat.color, "#ffffff");
+      const symbol = String(stat.symbol || "").trim();
+      const value = formatSigned(stat.value, stat.decimals, stat.percent);
+      parts.push('<div class="tt-line">'
+        + (symbol ? '<span style="color:' + color + '">' + escapeHtml(symbol) + " </span>" : "")
+        + '<span style="color:#aaaaaa">' + escapeHtml(stat.name) + ": </span>"
+        + '<span style="color:' + color + '">' + escapeHtml(value) + "</span></div>");
     });
 
-    parts.push('<div class="tt-rarity" style="color:' + normalizeColor(rarity.color, "#ffffff") + '">'
-      + escapeHtml(rarity.name) + "</div>");
-    preview.innerHTML = parts.join("");
+    linesOf($("lore").value).forEach((line) => {
+      parts.push('<div class="tt-line">' + parseMarkup(line, "#aaaaaa") + "</div>");
+    });
+
+    const abilityName = $("abilityName").value.trim();
+    if (abilityName) {
+      const activation = $("abilityActivation").value.trim();
+      parts.push('<div class="tt-line"><span style="color:#ffaa00">Ability: ' + escapeHtml(abilityName) + "</span>"
+        + (activation ? ' <span class="tt-bold" style="color:#ffff55">' + escapeHtml(activation.toUpperCase()) + "</span>" : "")
+        + "</div>");
+      linesOf($("abilityDescription").value).forEach((line) => {
+        parts.push('<div class="tt-line">' + parseMarkup(line, "#aaaaaa") + "</div>");
+      });
+      const costLabel = $("abilityCostLabel").value.trim();
+      const costValue = $("abilityCostValue").value.trim();
+      if (costLabel && costValue) {
+        parts.push('<div class="tt-line"><span style="color:#555555">' + escapeHtml(costLabel)
+          + ': </span><span style="color:#00aaaa">' + escapeHtml(costValue) + "</span></div>");
+      }
+      const cooldown = $("abilityCooldown").value.trim();
+      if (cooldown) {
+        parts.push('<div class="tt-line"><span style="color:#555555">Cooldown: </span><span style="color:#55ff55">'
+          + escapeHtml(cooldown) + "</span></div>");
+      }
+    }
+
+    if ($("reforgeable").checked) {
+      parts.push('<div class="tt-line" style="color:#555555">This item can be reforged!</div>');
+    }
+    const rarityText = rarity.name + ((category && category !== "OTHER") ? " " + category : "");
+    parts.push('<div class="tt-gap"></div>');
+    parts.push('<div class="tt-line tt-bold" style="color:' + rarityColor + '">' + escapeHtml(rarityText) + "</div>");
+    return parts.join("");
+  }
+
+  function renderPreview() {
+    $("preview").innerHTML = buildPreviewHtml();
+    const rarity = activeRarity();
+    const color = normalizeColor(rarity.color, "#ffffff");
+    const category = $("category").value || "OTHER";
+    const icon = $("previewIcon");
+    icon.textContent = CATEGORY_GLYPH[category] || CATEGORY_GLYPH.OTHER;
+    icon.style.setProperty("--icon-a", color);
+    icon.style.setProperty("--icon-b", shade(color, -0.45));
+    $("previewItemLabel").textContent = (rarity.name + (category && category !== "OTHER" ? " " + category : "")).trim();
   }
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -724,7 +1503,7 @@
     state.stats.forEach((stat) => {
       if (!stat.enabled) return;
       const value = Number(stat.value);
-      if (!isFinite(value)) return;
+      if (!Number.isFinite(value)) return;
       itemStats[stat.id] = value;
     });
 
@@ -745,7 +1524,7 @@
         symbol: stat.symbol || "",
         color: normalizeColor(stat.color, "#ffffff"),
         percent: !!stat.percent,
-        decimals: Math.max(0, Math.min(3, parseInt(stat.decimals, 10) || 0)),
+        decimals: normalizeOrder(stat.decimals),
         order: parseInt(stat.order, 10) || 0,
         description: stat.description || ""
       })),
@@ -760,11 +1539,21 @@
           color: normalizeColor(rarity.color, "#ffffff"),
           order: parseInt(rarity.order, 10) || 0
         },
-        attackDamage: isFinite(attackDamage) ? attackDamage : 4,
-        attackSpeed: isFinite(attackSpeed) ? attackSpeed : 1.6,
+        attackDamage: Number.isFinite(attackDamage) ? attackDamage : 4,
+        attackSpeed: Number.isFinite(attackSpeed) ? attackSpeed : 1.6,
         durability: durability,
         defaultReforge: $("defaultReforge").value.trim().toLowerCase(),
         texture: state.textureMode === "vanilla" ? "minecraft:" + currentVanillaTexture() : "",
+        reforgeable: $("reforgeable").checked ? true : false,
+        lore: linesOf($("lore").value),
+        ability: {
+          name: $("abilityName").value.trim(),
+          activation: $("abilityActivation").value.trim(),
+          description: linesOf($("abilityDescription").value),
+          costLabel: $("abilityCostLabel").value.trim(),
+          costValue: $("abilityCostValue").value.trim(),
+          cooldown: $("abilityCooldown").value.trim()
+        },
         stats: itemStats
       }]
     };
@@ -773,7 +1562,9 @@
   function setStatus(text, kind) {
     const status = $("status");
     status.textContent = text || "";
-    status.className = kind || "";
+    status.className = "show " + (kind || "");
+    if (statusTimer) clearTimeout(statusTimer);
+    statusTimer = setTimeout(() => { status.className = kind || ""; }, 4500);
   }
 
   function exportDesign() {
@@ -801,11 +1592,15 @@
     }
     if (!Array.isArray(design.items) || design.items.length === 0)
       throw new Error("The file contains no items.");
+    if (design.version != null && Number(design.version) > 1)
+      throw new Error("The design file uses format version " + design.version + ", but this page supports version 1.");
     const item = design.items[0];
 
     if (Array.isArray(design.stats) && design.stats.length > 0) {
+      // Start from the designer defaults so known stats do not inherit edits from a previously loaded design.
       const existing = {};
-      state.stats.forEach((stat) => { existing[stat.id] = stat; });
+      DEFAULT_STATS.forEach((stat) => { existing[stat.id] = clone(stat); });
+      state.stats.forEach((stat) => { if (!existing[stat.id]) existing[stat.id] = stat; });
       const merged = [];
       design.stats.forEach((stat) => {
         const id = normalizeId(stat.id || stat.name, "stat");
@@ -816,18 +1611,19 @@
           symbol: stat.symbol || "",
           color: normalizeColor(stat.color, "#ffffff"),
           percent: !!stat.percent,
-          decimals: Math.max(0, Math.min(3, parseInt(stat.decimals, 10) || 0)),
+          decimals: normalizeOrder(stat.decimals),
           order: parseInt(stat.order, 10) || 0,
           description: stat.description || base.description || "",
           enabled: false,
           value: Number(base.value) || 0
         });
       });
-      // keep stats from the designer that are not in the file (for example a newly added custom stat)
       state.stats.forEach((stat) => {
-        if (!merged.find((m) => m.id === stat.id)) merged.push(stat);
+        if (!merged.find((entry) => entry.id === stat.id)) merged.push(stat);
       });
       state.stats = merged;
+    } else {
+      state.stats = clone(DEFAULT_STATS);
     }
 
     const itemStats = (item.stats && typeof item.stats === "object") ? item.stats : {};
@@ -841,26 +1637,28 @@
     });
 
     if (item.rarity) {
-      const rarityId = normalizeId(typeof item.rarity === "string" ? item.rarity : (item.rarity.id || item.rarity.name), "");
+      const rarityId = normalizeRarityId(typeof item.rarity === "string" ? item.rarity : (item.rarity.id || item.rarity.name), "COMMON");
       const rarityName = typeof item.rarity === "string" ? item.rarity : (item.rarity.name || rarityId);
       const rarityColor = typeof item.rarity === "string" ? "#ffffff" : normalizeColor(item.rarity.color, "#ffffff");
       const rarityOrder = typeof item.rarity === "string" ? 0 : (parseInt(item.rarity.order, 10) || 0);
-      let rarity = state.rarities.find((r) => r.id === rarityId);
+      let rarity = state.rarities.find((entry) => entry.id === rarityId);
       if (!rarity) {
         rarity = { id: rarityId, name: rarityName, color: rarityColor, order: rarityOrder };
         state.rarities.push(rarity);
       } else {
         rarity.name = rarityName;
         rarity.color = rarityColor;
+        rarity.order = rarityOrder;
       }
       state.activeRarityId = rarity.id;
     }
 
     $("weaponName").value = item.name || "RPG Weapon";
     $("registryName").value = item.registryName || registryNameFrom(item.name || "rpg_weapon");
+    $("registryName").dataset.edited = "true";
     if (item.category) {
       const select = $("category");
-      if (!Array.from(select.options).some((o) => o.value === item.category)) {
+      if (!Array.from(select.options).some((option) => option.value === item.category)) {
         const option = document.createElement("option");
         option.value = item.category;
         option.textContent = item.category;
@@ -874,22 +1672,30 @@
     $("createItem").value = item.createItem === false ? "false" : "true";
     $("defaultReforge").value = item.defaultReforge || "";
 
+    $("lore").value = linesFrom(item.lore).join("\n");
+    const ability = (item.ability && typeof item.ability === "object") ? item.ability : {};
+    $("abilityName").value = ability.name || "";
+    $("abilityActivation").value = ability.activation || "";
+    $("abilityDescription").value = linesFrom(ability.description).join("\n");
+    $("abilityCostLabel").value = ability.costLabel || "";
+    $("abilityCostValue").value = ability.costValue || "";
+    $("abilityCooldown").value = ability.cooldown || "";
+    $("reforgeable").checked = item.reforgeable !== false;
+
     const texture = normalizeVanillaTexture(typeof item.texture === "string" ? item.texture : "");
     $("vanillaTextureCustom").value = "";
     if (texture) {
       state.textureMode = "vanilla";
       const select = $("vanillaTexture");
-      if (Array.from(select.options).some((o) => o.value === texture)) {
+      if (Array.from(select.options).some((option) => option.value === texture))
         select.value = texture;
-      } else {
+      else
         $("vanillaTextureCustom").value = texture;
-      }
     } else {
       state.textureMode = "generated";
     }
-    $("textureMode").value = state.textureMode;
     updateTextureUi();
-
+    updateElementBadge();
     renderRarities();
     renderStats();
     renderPreview();
@@ -900,25 +1706,48 @@
       rarities: clone(DEFAULT_RARITIES),
       activeRarityId: "LEGENDARY",
       stats: clone(DEFAULT_STATS),
-      textureMode: "generated",
-      vanillaTexture: "diamond_sword"
+      textureMode: DEFAULTS.textureMode,
+      vanillaTexture: DEFAULTS.vanillaTexture
     };
-    $("weaponName").value = "Ember Blade";
-    $("registryName").value = "ember_blade";
-    $("category").value = "SWORD";
-    $("attackDamage").value = "8";
-    $("attackSpeed").value = "1.6";
-    $("durability").value = "1560";
-    $("createItem").value = "true";
-    $("defaultReforge").value = "sharp";
-    $("textureMode").value = "generated";
-    $("vanillaTexture").value = "diamond_sword";
+    $("weaponName").value = DEFAULTS.weaponName;
+    $("registryName").value = DEFAULTS.registryName;
+    $("registryName").dataset.edited = "false";
+    $("category").value = DEFAULTS.category;
+    $("attackDamage").value = DEFAULTS.attackDamage;
+    $("attackSpeed").value = DEFAULTS.attackSpeed;
+    $("durability").value = DEFAULTS.durability;
+    $("createItem").value = DEFAULTS.createItem;
+    $("defaultReforge").value = DEFAULTS.defaultReforge;
+    $("vanillaTexture").value = DEFAULTS.vanillaTexture;
     $("vanillaTextureCustom").value = "";
+    $("lore").value = DEFAULTS.lore;
+    $("abilityName").value = DEFAULTS.abilityName;
+    $("abilityActivation").value = DEFAULTS.abilityActivation;
+    $("abilityDescription").value = DEFAULTS.abilityDescription;
+    $("abilityCostLabel").value = DEFAULTS.abilityCostLabel;
+    $("abilityCostValue").value = DEFAULTS.abilityCostValue;
+    $("abilityCooldown").value = DEFAULTS.abilityCooldown;
+    $("reforgeable").checked = DEFAULTS.reforgeable;
     updateTextureUi();
+    updateElementBadge();
     renderRarities();
     renderStats();
     renderPreview();
-    setStatus("Reset to defaults.", "");
+    setStatus("Reset to the Terminator example.", "");
+  }
+
+  function insertAtCursor(area, text) {
+    const start = typeof area.selectionStart === "number" ? area.selectionStart : area.value.length;
+    const end = typeof area.selectionEnd === "number" ? area.selectionEnd : area.value.length;
+    if (typeof area.setRangeText === "function")
+      area.setRangeText(text, start, end, "end");
+    else
+      area.value = area.value.slice(0, start) + text + area.value.slice(end);
+  }
+
+  function setPreviewOpen(open) {
+    document.body.classList.toggle("preview-open", open);
+    $("mobilePreviewBtn").setAttribute("aria-expanded", String(open));
   }
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -934,30 +1763,75 @@
       const registry = $("registryName");
       if (registry.dataset.edited !== "true")
         registry.value = registryNameFrom($("weaponName").value);
+      updateElementBadge();
     });
     $("registryName").addEventListener("input", () => {
       $("registryName").dataset.edited = "true";
+      updateElementBadge();
     });
     $("registryName").addEventListener("blur", () => {
       $("registryName").value = normalizeId($("registryName").value, registryNameFrom($("weaponName").value));
+      updateElementBadge();
     });
+    $("category").addEventListener("change", renderPreview);
 
+    $("textureGeneratedBtn").addEventListener("click", () => {
+      state.textureMode = "generated";
+      updateTextureUi();
+    });
+    $("textureVanillaBtn").addEventListener("click", () => {
+      state.textureMode = "vanilla";
+      updateTextureUi();
+    });
+    $("vanillaTexture").addEventListener("change", () => {
+      state.vanillaTexture = $("vanillaTexture").value;
+      updateTextureUi();
+    });
+    $("vanillaTextureCustom").addEventListener("input", updateTextureUi);
+
+    $("rarityName").addEventListener("input", () => {
+      const rarity = activeRarity();
+      rarity.name = $("rarityName").value;
+      const chipLabel = document.querySelector("#rarityList .rarity-chip.active .rarity-label");
+      if (chipLabel) chipLabel.textContent = rarity.name;
+      renderPreview();
+    });
+    $("rarityColor").addEventListener("input", () => {
+      const rarity = activeRarity();
+      rarity.color = $("rarityColor").value;
+      const chip = document.querySelector("#rarityList .rarity-chip.active");
+      if (chip) chip.style.color = normalizeColor(rarity.color, "#ffffff");
+      renderPreview();
+    });
+    $("rarityOrder").addEventListener("input", () => {
+      activeRarity().order = parseInt($("rarityOrder").value, 10) || 0;
+    });
+    $("deleteRarityBtn").addEventListener("click", () => {
+      if (state.rarities.length <= 1) return;
+      const index = state.rarities.findIndex((entry) => entry.id === state.activeRarityId);
+      if (index < 0) return;
+      state.rarities.splice(index, 1);
+      if (!state.rarities.find((entry) => entry.id === state.activeRarityId))
+        state.activeRarityId = state.rarities[0].id;
+      renderRarities();
+      renderPreview();
+    });
     $("addRarityBtn").addEventListener("click", () => {
       const nameInput = $("newRarityName");
       const rawName = nameInput.value.trim();
       if (!rawName) { setStatus("Type a rarity name first.", "err"); return; }
-      let id = rawName.toUpperCase().replace(/[^A-Z0-9_]+/g, "_").replace(/^_+|_+$/g, "") || "RARITY";
-      let unique = id;
+      const baseId = rawName.toUpperCase().replace(/[^A-Z0-9_]+/g, "_").replace(/^_+|_+$/g, "") || "RARITY";
+      let id = baseId;
       let suffix = 2;
-      while (state.rarities.find((r) => r.id === unique)) unique = id + "_" + (suffix++);
-      const maxOrder = state.rarities.reduce((max, r) => Math.max(max, Number(r.order) || 0), 0);
+      while (state.rarities.find((entry) => entry.id === id)) id = baseId + "_" + (suffix++);
+      const maxOrder = state.rarities.reduce((max, entry) => Math.max(max, Number(entry.order) || 0), 0);
       state.rarities.push({
-        id: unique,
+        id: id,
         name: rawName,
         color: normalizeColor($("newRarityColor").value, "#ffffff"),
         order: maxOrder + 10
       });
-      state.activeRarityId = unique;
+      state.activeRarityId = id;
       nameInput.value = "";
       renderRarities();
       renderPreview();
@@ -971,8 +1845,8 @@
       const baseId = registryNameFrom(rawName);
       let id = baseId;
       let suffix = 2;
-      while (state.stats.find((s) => s.id === id)) id = baseId + "_" + (suffix++);
-      const maxOrder = state.stats.reduce((max, s) => Math.max(max, Number(s.order) || 0), 0);
+      while (state.stats.find((entry) => entry.id === id)) id = baseId + "_" + (suffix++);
+      const maxOrder = state.stats.reduce((max, entry) => Math.max(max, Number(entry.order) || 0), 0);
       state.stats.push({
         id: id,
         name: rawName,
@@ -992,18 +1866,33 @@
       setStatus("Statistic '" + rawName + "' added.", "ok");
     });
 
+    ["lore", "abilityDescription"].forEach((id) => {
+      $(id).addEventListener("input", renderPreview);
+      $(id).addEventListener("focus", () => { lastTextArea = $(id); });
+    });
+    ["abilityName", "abilityActivation", "abilityCostLabel", "abilityCostValue", "abilityCooldown"].forEach((id) => {
+      $(id).addEventListener("input", renderPreview);
+    });
+    $("reforgeable").addEventListener("change", renderPreview);
+
+    document.querySelectorAll("[data-tag]").forEach((button) => {
+      button.addEventListener("mousedown", (event) => event.preventDefault());
+      button.addEventListener("click", () => {
+        const area = lastTextArea || $("lore");
+        insertAtCursor(area, button.getAttribute("data-tag"));
+        renderPreview();
+      });
+    });
+
     $("exportBtn").addEventListener("click", exportDesign);
-    $("textureMode").addEventListener("change", () => {
-      state.textureMode = $("textureMode").value === "vanilla" ? "vanilla" : "generated";
-      updateTextureUi();
-    });
-    $("vanillaTexture").addEventListener("change", () => {
-      state.vanillaTexture = $("vanillaTexture").value;
-      updateTextureUi();
-    });
-    $("vanillaTextureCustom").addEventListener("input", updateTextureUi);
+    $("topExportBtn").addEventListener("click", exportDesign);
+    $("mobileExportBtn").addEventListener("click", exportDesign);
     $("resetBtn").addEventListener("click", resetDesign);
-    $("importBtn").addEventListener("click", () => $("fileInput").click());
+    $("topResetBtn").addEventListener("click", resetDesign);
+    const openFile = () => $("fileInput").click();
+    $("importBtn").addEventListener("click", openFile);
+    $("topLoadBtn").addEventListener("click", openFile);
+    $("mobileLoadBtn").addEventListener("click", openFile);
     $("fileInput").addEventListener("change", (event) => {
       const file = event.target.files && event.target.files[0];
       event.target.value = "";
@@ -1020,14 +1909,32 @@
       reader.onerror = () => setStatus("Could not read the file.", "err");
       reader.readAsText(file);
     });
+
+    $("mobilePreviewBtn").addEventListener("click", () => {
+      setPreviewOpen(!document.body.classList.contains("preview-open"));
+    });
+    $("previewCloseBtn").addEventListener("click", () => setPreviewOpen(false));
+    $("sheetBackdrop").addEventListener("click", () => setPreviewOpen(false));
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") setPreviewOpen(false);
+    });
   }
 
   bind();
-  $("textureMode").value = state.textureMode;
   updateTextureUi();
+  updateElementBadge();
   renderRarities();
   renderStats();
   renderPreview();
+
+  window.rpgDesigner = {
+    buildDesign: buildDesign,
+    loadDesign: loadDesign,
+    resetDesign: resetDesign,
+    renderPreview: renderPreview,
+    parseMarkup: parseMarkup,
+    state: function () { return state; }
+  };
 })();
 </script>
 </body>

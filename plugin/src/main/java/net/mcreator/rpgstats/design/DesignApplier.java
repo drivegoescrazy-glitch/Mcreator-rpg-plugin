@@ -156,6 +156,25 @@ public final class DesignApplier {
 				texture = "";
 			}
 
+			definition.reforgeable = spec.reforgeable;
+			definition.lore = new ArrayList<>();
+			for (String line : spec.lore) {
+				String value = line == null ? "" : line.trim();
+				if (!value.isEmpty())
+					definition.lore.add(value.length() > 200 ? value.substring(0, 200) : value);
+			}
+			definition.abilityName = trimTo(spec.abilityName, 64);
+			definition.abilityActivation = trimTo(spec.abilityActivation, 32);
+			definition.abilityDescription = new ArrayList<>();
+			for (String line : spec.abilityDescription) {
+				String value = line == null ? "" : line.trim();
+				if (!value.isEmpty())
+					definition.abilityDescription.add(value.length() > 200 ? value.substring(0, 200) : value);
+			}
+			definition.abilityCostLabel = trimTo(spec.abilityCostLabel, 48);
+			definition.abilityCostValue = trimTo(spec.abilityCostValue, 48);
+			definition.abilityCooldown = trimTo(spec.abilityCooldown, 32);
+
 			ItemSpec normalized = copySpec(spec);
 			normalized.registryName = registryName;
 			normalized.name = spec.name == null || spec.name.isBlank() ? registryName : spec.name.trim();
@@ -186,8 +205,21 @@ public final class DesignApplier {
 		copy.durability = source.durability;
 		copy.defaultReforge = source.defaultReforge;
 		copy.texture = source.texture;
+		copy.reforgeable = source.reforgeable;
+		copy.lore.addAll(source.lore);
+		copy.abilityName = source.abilityName;
+		copy.abilityActivation = source.abilityActivation;
+		copy.abilityDescription.addAll(source.abilityDescription);
+		copy.abilityCostLabel = source.abilityCostLabel;
+		copy.abilityCostValue = source.abilityCostValue;
+		copy.abilityCooldown = source.abilityCooldown;
 		copy.stats.putAll(source.stats);
 		return copy;
+	}
+
+	private static String trimTo(String value, int maxLength) {
+		String text = value == null ? "" : value.trim();
+		return text.length() > maxLength ? text.substring(0, maxLength) : text;
 	}
 
 	private static String normalizeRarityId(RaritySpec rarity) {

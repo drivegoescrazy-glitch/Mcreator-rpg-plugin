@@ -21,8 +21,10 @@ import java.util.List;
 /**
  * NeoForge event handlers of the RPG statistics system:
  * <ul>
- *     <li>shows the RPG statistics at the top of the item tooltip, hides the vanilla attribute lines (for example
- *     "When in Main Hand: ...") of items with RPG statistics and keeps the rarity line at the bottom</li>
+ *     <li>builds the item tooltip in the style of Hypixel SkyBlock: item name in the rarity colour, the
+ *     reforge line and statistic lines directly below it, extra lore lines and the ability block, the
+ *     {@code This item can be reforged!} line and the rarity line with the item type at the bottom; the
+ *     vanilla attribute lines (for example "When in Main Hand: ...") are hidden for items with RPG statistics</li>
  *     <li>applies the health stat to the player maximum health attribute</li>
  *     <li>applies the damage stat, critical hits and the defense formula to combat</li>
  * </ul>
@@ -51,9 +53,10 @@ public final class RpgStatsEvents {
 			return;
 
 		List<Component> topLines = RpgTooltips.buildTopLines(stack);
-		Component rarityLine = RpgTooltips.buildRarityLine(stack);
-		if (topLines.isEmpty() && rarityLine == null)
+		List<Component> footerLines = RpgTooltips.buildFooterLines(stack);
+		if (topLines.isEmpty() && footerLines.isEmpty())
 			return;
+		int nameColor = RpgTooltips.getRarityColor(stack);
 
 		// Rebuild the vanilla tooltip lines of a copy of the stack with the attribute modifier lines hidden, so the
 		// default "When in Main Hand: +7 Attack Damage" lines are not shown for items with RPG statistics.
@@ -72,22 +75,30 @@ public final class RpgStatsEvents {
 		}
 
 		if (vanilla == null || vanilla.isEmpty()) {
-			// Fallback: keep the existing lines, put the statistics directly under the item name and append the
-			// rarity at the bottom.
+			// Fallback: keep the existing lines, colour the item name with the rarity colour, put the RPG lines
+			// directly under the item name and append the reforgeable and rarity lines at the bottom.
+			recolorName(tooltip, nameColor);
 			int insert = Math.min(1, tooltip.size());
 			tooltip.addAll(insert, topLines);
-			if (rarityLine != null)
-				tooltip.add(rarityLine);
+			tooltip.addAll(footerLines);
 			return;
 		}
 
-		// Vanilla tooltip starts with the item name: name, RPG reforge and stats, remaining vanilla lines (if any),
-		// rarity line at the bottom.
+		// Vanilla tooltip starts with the item name: name in the rarity colour, RPG reforge, stats, lore and
+		// ability lines, remaining vanilla lines (for example enchantments), reforgeable and rarity lines last.
 		tooltip.clear();
 		tooltip.addAll(vanilla);
+		recolorName(tooltip, nameColor);
 		tooltip.addAll(Math.min(1, tooltip.size()), topLines);
-		if (rarityLine != null)
-			tooltip.add(rarityLine);
+		tooltip.addAll(footerLines);
+	}
+
+	/** Recolours the item name line (the first tooltip line) with the RPG rarity colour. */
+	private static void recolorName(List<Component> tooltip, int color) {
+		if (tooltip.isEmpty())
+			return;
+		Component name = tooltip.get(0);
+		tooltip.set(0, Component.literal(name.getString()).withStyle(RpgTooltips.style(color, false, false)));
 	}
 
 	@SubscribeEvent

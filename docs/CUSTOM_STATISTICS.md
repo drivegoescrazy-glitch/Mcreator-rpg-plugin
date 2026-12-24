@@ -64,7 +64,7 @@ Once defined, the stat works everywhere:
 
   Replace `com.example.testmod` with the package of your mod (the one MCreator shows in the workspace settings).
 
-The example configuration in [examples/rpgstats-example-config.json](../examples/rpgstats-example-config.json) shows eight stats, including percent stats (`crit_chance`, `crit_damage`) and flat stats. To try a custom stat quickly, duplicate the `mana_regen` object above into its `stats` array and add `"mana_regen": 5.0` to the stats of an item.
+The example configuration in [examples/rpgstats-example-config.json](../examples/rpgstats-example-config.json) shows nine stats, including percent stats (`crit_chance`, `crit_damage`, `attack_speed`) and flat stats. To try a custom stat quickly, duplicate the `mana_regen` object above into its `stats` array and add `"mana_regen": 5.0` to the stats of an item.
 
 ## Stat ID reference
 
@@ -74,9 +74,10 @@ The example configuration in [examples/rpgstats-example-config.json](../examples
 | `strength` | Strength | ❁ | `#FF5555` | no | Available to procedures and custom abilities. |
 | `crit_chance` | Crit Chance | ☣ | `#5555FF` | yes | Chance in percent for a critical hit. |
 | `crit_damage` | Crit Damage | ☠ | `#5555FF` | yes | Critical hit damage bonus in percent. |
+| `attack_speed` | Attack Speed | ⚔ | `#FFFF55` | yes | Available to procedures and custom abilities. |
 | `defense` | Defense | ❈ | `#55FF55` | no | Reduces incoming damage by `100 / (100 + defense)`. |
 | `health` | Health | ❤ | `#FF5555` | no | Added to the player maximum health (vanilla base 20). |
 | `intelligence` | Intelligence | ✎ | `#55FFFF` | no | Available to procedures and custom abilities. |
 | `ferocity` | Ferocity | ⫽ | `#FF5555` | no | Available to procedures and custom abilities. |
 
-All eight IDs can be renamed, recoloured or removed in the editor as long as at least one statistic remains. The combat features only react to the IDs listed above.
+All nine IDs can be renamed, recoloured or removed in the editor as long as at least one statistic remains. The combat features only react to the IDs listed above.

@@ -27,7 +27,8 @@ public final class RpgStatsData {
 
 	public static final boolean SHOW_ZERO_STATS = false;
 	public static final boolean SHOW_REFORGE_LINE = true;
-	public static final boolean SHOW_RARITY_LINE = false;
+	public static final boolean SHOW_RARITY_LINE = true;
+	public static final boolean SHOW_REFORGEABLE_LINE = true;
 	public static final boolean COMBAT_ENABLED = true;
 	public static final boolean COMBAT_CRIT_ENABLED = true;
 	public static final boolean COMBAT_DEFENSE_ENABLED = true;
@@ -40,8 +41,26 @@ public final class RpgStatsData {
 	public record RarityDef(String id, String name, int color, int order) {
 	}
 
-	public record ItemDef(String itemId, String category, String rarity, Map<String, Double> stats,
-			String defaultReforge) {
+	public static final class ItemDef {
+		public final String itemId;
+		public final String category;
+		public final String rarity;
+		public final Map<String, Double> stats = new LinkedHashMap<>();
+		public String defaultReforge;
+		public final List<String> lore = new ArrayList<>();
+		public String abilityName = "";
+		public String abilityActivation = "";
+		public final List<String> abilityDescription = new ArrayList<>();
+		public String abilityCostLabel = "";
+		public String abilityCostValue = "";
+		public String abilityCooldown = "";
+		public boolean reforgeable = true;
+
+		ItemDef(String itemId, String category, String rarity) {
+			this.itemId = itemId;
+			this.category = category;
+			this.rarity = rarity;
+		}
 	}
 
 	public record Bonus(String stat, double value, boolean multiplicative) {

@@ -23,6 +23,10 @@ public final class RpgDefaults {
 	public static RpgConfig create() {
 		RpgConfig config = new RpgConfig();
 		config.schemaVersion = 1;
+		config.tooltips.showZeroStats = false;
+		config.tooltips.showReforgeLine = true;
+		config.tooltips.showRarityLine = true;
+		config.tooltips.showReforgeableLine = true;
 
 		config.rarities.add(new RarityDefinition("COMMON", "COMMON", "#FFFFFF", 0));
 		config.rarities.add(new RarityDefinition("UNCOMMON", "UNCOMMON", "#55FF55", 10));
@@ -43,6 +47,8 @@ public final class RpgDefaults {
 				"Chance in percent to land a critical hit (used by combat integration)."));
 		config.stats.add(new StatDefinition("crit_damage", "Crit Damage", "☠", "#5555FF", true, 0, 40,
 				"Bonus damage in percent on critical hits (used by combat integration)."));
+		config.stats.add(new StatDefinition("attack_speed", "Attack Speed", "⚔", "#FFFF55", true, 0, 45,
+				"Bonus attack speed in percent. Available to procedures and custom abilities."));
 		config.stats.add(new StatDefinition("defense", "Defense", "❈", "#55FF55", false, 0, 50,
 				"Reduces incoming damage using the formula 100 / (100 + defense) (used by combat integration)."));
 		config.stats.add(new StatDefinition("health", "Health", "❤", "#FF5555", false, 0, 60,
@@ -205,6 +211,40 @@ public final class RpgDefaults {
 		accessory.stats.put("crit_damage", 10.0);
 		accessory.stats.put("intelligence", 15.0);
 		items.put("minecraft:golden_apple", accessory);
+
+		// Terminator-style example bow: a full Hypixel SkyBlock tooltip with lore lines and an ability block.
+		RpgConfig.ItemDefinition bow = new RpgConfig.ItemDefinition();
+		bow.category = "BOW";
+		bow.rarity = "LEGENDARY";
+		bow.stats = new LinkedHashMap<>();
+		bow.stats.put("damage", 310.0);
+		bow.stats.put("strength", 50.0);
+		bow.stats.put("crit_damage", 250.0);
+		bow.stats.put("attack_speed", 40.0);
+		bow.lore.add("{dark_gray}Shot Cooldown: {green}0.5s");
+		bow.lore.add("{gray}Shoots {aqua}3{gray} arrows at once.");
+		bow.lore.add("{gray}Can damage endermen.");
+		bow.lore.add("{red}Divides your Crit Chance by 4!");
+		bow.lore.add("{gold}Shortbow: Instantly shoots!");
+		bow.lore.add("{red}☠ Requires Enderman Slayer 7.");
+		bow.abilityName = "Salvation";
+		bow.abilityActivation = "LEFT CLICK";
+		bow.abilityDescription.add("Can be cast after landing {gold}3{gray} hits.");
+		bow.abilityDescription.add("Shoot a beam, penetrating up to {yellow}5{gray} enemies.");
+		bow.abilityDescription.add("The beam always crits.");
+		bow.abilityCostLabel = "Soulflow Cost";
+		bow.abilityCostValue = "1⸎";
+		bow.abilityCooldown = "0.25s";
+		items.put("minecraft:bow", bow);
+
+		// Non-reforgeable accessory example: hides the "This item can be reforged!" line.
+		RpgConfig.ItemDefinition star = new RpgConfig.ItemDefinition();
+		star.category = "ACCESSORY";
+		star.rarity = "SPECIAL";
+		star.stats = new LinkedHashMap<>();
+		star.stats.put("strength", 5.0);
+		star.reforgeable = false;
+		items.put("minecraft:nether_star", star);
 
 		return items;
 	}

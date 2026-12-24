@@ -27,12 +27,19 @@ import java.util.Map;
  *                "category": "SWORD", "rarity": { "id": "LEGENDARY", "name": "LEGENDARY",
  *                "color": "#FFAA00", "order": 40 }, "attackDamage": 8.0, "attackSpeed": 1.6,
  *                "durability": 1560, "defaultReforge": "sharp", "texture": "minecraft:diamond_sword",
+ *                "reforgeable": true, "lore": [ "{dark_gray}Shot Cooldown: {green}0.5s" ],
+ *                "ability": { "name": "Salvation", "activation": "LEFT CLICK",
+ *                  "description": [ "Can be cast after landing {gold}3{gray} hits." ],
+ *                  "costLabel": "Soulflow Cost", "costValue": "1⸎", "cooldown": "0.25s" },
  *                "stats": { "damage": 120, "strength": 50 } } ]
  * }
  * </pre>
  * {@code texture} is optional: an empty value or a missing field generates a 16x16 icon in the rarity colour. A
  * vanilla Minecraft item texture name (for example {@code diamond_sword} or {@code minecraft:diamond_sword}) makes
  * the MCreator item reference that vanilla texture instead of an imported texture file.
+ * <p>
+ * {@code lore}, {@code ability} and {@code reforgeable} are optional tooltip settings in the style of Hypixel
+ * SkyBlock item tooltips (see {@link #parseLines(JsonElement)} for the accepted lore and description formats).
  */
 public final class WeaponDesign {
 
@@ -77,6 +84,22 @@ public final class WeaponDesign {
 		public String defaultReforge = "";
 		/** Vanilla Minecraft item texture name (for example {@code diamond_sword}); empty means a generated icon. */
 		public String texture = "";
+		/** Show {@code This item can be reforged!} in the tooltip (default true). */
+		public boolean reforgeable = true;
+		/** Extra tooltip lines shown after the statistics, for example effects, cooldown lines and requirements. */
+		public final List<String> lore = new ArrayList<>();
+		/** Ability name of the tooltip ability block; empty means no ability block. */
+		public String abilityName = "";
+		/** Ability activation key, for example {@code LEFT CLICK}. */
+		public String abilityActivation = "";
+		/** Description lines of the ability block. */
+		public final List<String> abilityDescription = new ArrayList<>();
+		/** Label of the ability cost line, for example {@code Soulflow Cost}. */
+		public String abilityCostLabel = "";
+		/** Value of the ability cost line, for example {@code 1⸎}. */
+		public String abilityCostValue = "";
+		/** Ability cooldown text, for example {@code 0.25s}. */
+		public String abilityCooldown = "";
 		public final Map<String, Double> stats = new LinkedHashMap<>();
 	}
 
@@ -150,6 +173,19 @@ public final class WeaponDesign {
 			item.durability = (int) Math.round(number(object, "durability", 0));
 			item.defaultReforge = string(object, "defaultReforge", "").trim();
 			item.texture = normalizeTexture(string(object, "texture", ""));
+			item.reforgeable = bool(object, "reforgeable", true);
+			item.lore.addAll(parseLines(object.get("lore")));
+
+			JsonElement abilityElement = object.get("ability");
+			if (abilityElement != null && abilityElement.isJsonObject()) {
+				JsonObject abilityObject = abilityElement.getAsJsonObject();
+				item.abilityName = string(abilityObject, "name", "").trim();
+				item.abilityActivation = string(abilityObject, "activation", "").trim();
+				item.abilityDescription.addAll(parseLines(abilityObject.get("description")));
+				item.abilityCostLabel = string(abilityObject, "costLabel", "").trim();
+				item.abilityCostValue = string(abilityObject, "costValue", "").trim();
+				item.abilityCooldown = string(abilityObject, "cooldown", "").trim();
+			}
 
 			JsonElement rarityElement = object.get("rarity");
 			if (rarityElement != null && rarityElement.isJsonPrimitive()) {
@@ -197,6 +233,39 @@ public final class WeaponDesign {
 		if (value.startsWith("item/"))
 			value = value.substring("item/".length());
 		return value;
+	}
+
+	/**
+	 * Parses a list of tooltip lines: either a JSON array of strings or a single string with one line per
+	 * {@code \n} character. Empty lines are removed, each line is trimmed and limited to 200 characters, and at
+	 * most 20 lines are kept.
+	 */
+	public static List<String> parseLines(JsonElement element) {
+		List<String> lines = new ArrayList<>();
+		if (element == null || element.isJsonNull())
+			return lines;
+		List<String> raw = new ArrayList<>();
+		if (element.isJsonArray()) {
+			for (JsonElement entry : element.getAsJsonArray()) {
+				if (entry != null && entry.isJsonPrimitive())
+					raw.add(entry.getAsString());
+			}
+		} else if (element.isJsonPrimitive()) {
+			raw.addAll(List.of(element.getAsString().split("\\r?\\n")));
+		}
+		for (String value : raw) {
+			if (value == null)
+				continue;
+			String line = value.trim();
+			if (line.isEmpty())
+				continue;
+			if (line.length() > 200)
+				line = line.substring(0, 200);
+			lines.add(line);
+			if (lines.size() >= 20)
+				break;
+		}
+		return lines;
 	}
 
 	// ---------------------------------------------------------------------------------------------------------------

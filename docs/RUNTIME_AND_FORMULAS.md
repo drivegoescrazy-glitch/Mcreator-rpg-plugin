@@ -8,12 +8,12 @@ When MCreator builds a NeoForge 1.21.1 workspace, the plugin's `neoforge-1.21.1/
 | --- | --- |
 | `RpgStatsData.java` | Generated from the workspace configuration: stats, rarities, categories, items, reforges, enchantment bonuses, tooltip and combat toggles, plus the `MODID` constant. Rewritten on every build; do not edit manually. |
 | `RpgStatAccumulator.java` | Pure Java accumulation engine: `addBase`, `addAdditive`, `addMultiplicative`, `getBase`, `getAdditiveTotal`, `getMultiplier`, `getFinal`, `snapshotFinal`, `merge`. |
-| `RpgStatFormat.java` | Pure Java number/stat formatting (0-3 decimals, HALF_UP rounding, percent sign). |
+| `RpgStatFormat.java` | Pure Java number/stat formatting (0-3 decimals, HALF_UP rounding, percent sign, `+`/`-` sign for tooltip values). |
 | `RpgStatsEngine.java` | Item and player stat calculation, item IDs, active reforge and upgrade lookup, player modifier add/remove/clear. |
 | `RpgReforges.java` | Reforge applicability, apply/remove/get ID/get name, upgrades add/clear. |
-| `RpgTooltips.java` | Builds coloured tooltip lines for an item stack: `buildTopLines` (reforge and stats), `buildRarityLine` (rarity line) and `buildLines` (top lines followed by the rarity line). |
+| `RpgTooltips.java` | Builds Hypixel SkyBlock-style tooltip lines for an item stack: `buildTopLines` (reforge, signed stats, lore, ability block), `buildFooterLines` (`This item can be reforged!`, spacer, rarity and type line), `buildRarityLine`, `buildLines`, `parseMarkup` (lore colour tags) and `getRarityColor`. |
 | `RpgStatsRegistry.java` | Registers the `player_modifiers` data attachment via `RegisterEvent`. |
-| `RpgStatsEvents.java` | NeoForge event handlers: `ItemTooltipEvent` (puts the stats at the top, hides the vanilla attribute lines, keeps the rarity line at the bottom), `PlayerTickEvent.Post` (health attribute), `LivingIncomingDamageEvent` (combat). |
+| `RpgStatsEvents.java` | NeoForge event handlers: `ItemTooltipEvent` (recolours the item name with the rarity colour, puts the reforge/stats/lore/ability lines below it, hides the vanilla attribute lines, puts the reforgeable, spacer and rarity/type lines at the bottom), `PlayerTickEvent.Post` (health attribute), `LivingIncomingDamageEvent` (combat). |
 | `RpgClientEvents.java` | Client-only NeoForge event handler (`RenderTooltipEvent.GatherComponents`) that removes the creative inventory tab name lines (blue lines such as `Combat`) from the tooltips of items with RPG statistics. |
 
 `RpgStatsData.java` content is substituted by the plugin's `ModifyTemplateResultEvent` listener from `<workspace>/rpgstats/config.json`. The bundled template `neoforge-1.21.1/templates/rpgstats/rpgstats_data.java.ftl` contains a compilable empty fallback data class that is used only if the plugin listener cannot read the configuration.
@@ -37,47 +37,89 @@ Items without a definition in `items` yield an empty accumulator (`0` for every 
 
 ## Tooltip format
 
-`RpgTooltips.buildTopLines(ItemStack)` builds the top lines for items with a definition:
+The tooltip layout follows the Hypixel SkyBlock item tooltips; the example item on which it is based is the Terminator from the Hypixel SkyBlock Wiki. `RpgTooltips.buildTopLines(ItemStack)` builds the lines directly below the item name:
 
 1. If `SHOW_REFORGE_LINE` is true and the item has an active reforge: `✦ <Reforge Name>`, bold, in the reforge colour.
-2. For each stat in tooltip order (sorted by `order`, then configuration order): `<symbol> <Name>: <value>[%]` in the stat colour, not bold, not italic. Values with `< 1e-9` absolute value are skipped unless `SHOW_ZERO_STATS` is true. `percent` stats get a `%` suffix; `decimals` controls digits after the decimal point (0-3).
+2. For each stat in tooltip order (sorted by `order`, then configuration order): `<symbol> <Name>: <signed value>[%]`. The symbol and the value use the stat colour; the name is gray `#AAAAAA`; the line is not bold and not italic. Positive values and zero get a `+` sign (`+310`, `+250%`, `+0`), negative values keep their minus sign (`-25`). Values with `< 1e-9` absolute value are skipped unless `SHOW_ZERO_STATS` is true. `percent` stats get a `%` suffix; `decimals` controls digits after the decimal point (0-3, rounded half up).
+3. The item's lore lines (`items.<id>.lore`), each parsed with `parseMarkup` (base colour gray).
+4. The ability block, when `abilityName` is not empty:
+   - `Ability: <abilityName>` in gold `#FFAA00`, followed on the same line by the activation key (`abilityActivation`, upper-cased) in bold yellow `#FFFF55`;
+   - each `abilityDescription` line in gray with markup;
+   - a `Soulflow Cost: 1⸎` style line (dark gray `#555555` label, dark aqua `#00AAAA` value) when both `abilityCostLabel` and `abilityCostValue` are set;
+   - a `Cooldown: 0.25s` line (dark gray label, green `#55FF55` value) when `abilityCooldown` is set.
 
-`RpgTooltips.buildRarityLine(ItemStack)` returns the rarity display name (bold, rarity colour) when `SHOW_RARITY_LINE` is true and `null` otherwise. `RpgTooltips.buildLines(ItemStack)` returns the top lines followed by the rarity line.
+`RpgTooltips.buildFooterLines(ItemStack)` builds the bottom lines:
+
+1. `This item can be reforged!` in dark gray `#555555` when `SHOW_REFORGEABLE_LINE` is true and `items.<id>.reforgeable` is true (the default).
+2. An empty spacer line when the reforgeable line is shown.
+3. The rarity line: bold rarity name and item type in the rarity colour, for example `LEGENDARY BOW` (`buildRarityLine`; the type is omitted for category `OTHER`), when `SHOW_RARITY_LINE` is true.
+
+`RpgTooltips.buildLines(ItemStack)` returns the top lines followed by the footer lines.
+
+Lore markup: `{black}`, `{dark_blue}`, `{dark_green}`, `{dark_aqua}`, `{dark_red}`, `{dark_purple}`, `{gold}`, `{gray}`, `{dark_gray}`, `{blue}`, `{green}`, `{aqua}`, `{red}`, `{light_purple}`, `{yellow}`, `{white}` (plus common aliases such as `{grey}`, `{orange}`, `{cyan}`, `{pink}`), a hex colour such as `{#12ab34}`, `{bold}`, `{italic}` and `{reset}`. Unknown tags stay as plain text.
 
 All lines are literal `Component.literal(...)` values with explicit RGB colours and `italic=false`. No language keys are needed, so tooltips are identical on clients without the mod's language files and change immediately when the stack's reforge/upgrades change.
 
 `RpgStatsEvents.onItemTooltip(ItemTooltipEvent)` places the lines in the final item tooltip:
 
 1. It copies the item stack and sets the copy's `minecraft:attribute_modifiers` component with `withTooltip(false)`, so the vanilla attribute lines (`When in Main Hand: +7 Attack Damage`, `Attack Speed`, ...) are hidden. The real stack is not changed.
-2. It rebuilds the vanilla tooltip lines of the copy (item name, enchantment lines, item-specific lines, advance tooltip lines), so the item name stays first and other vanilla lines stay in their normal order and colours.
-3. It clears the event tooltip and writes: item name, the top lines from `buildTopLines`, the remaining vanilla lines (for example enchantments), and finally the rarity line from `buildRarityLine`.
+2. It rebuilds the vanilla tooltip lines of the copy (item name, enchantment lines, item-specific lines, advance tooltip lines).
+3. It clears the event tooltip and writes: the item name recoloured in the RPG rarity colour (not italic), the top lines from `buildTopLines`, the remaining vanilla lines (for example enchantments), and finally the footer lines from `buildFooterLines`.
 
 Items without a definition in `items` are ignored, so they keep the normal vanilla tooltip with their attribute lines. A thread-local guard prevents the rebuilt tooltip call from re-entering the listener.
 
 In the creative inventory search tab, Minecraft adds the names of the creative inventory tabs that contain the hovered item (blue lines such as `Combat`) to the tooltip after `ItemTooltipEvent`. `RpgClientEvents.onGatherTooltipComponents(RenderTooltipEvent.GatherComponents)` removes those lines for items with RPG statistics: an element is removed when it is a component with the display name of a creative tab (from `CreativeModeTabs.allTabs()`) and the blue legacy colour. Other lines (statistic lines, the item name, enchantment lines, the rarity line and any other blue line that is not a tab name) are kept. The helper `RpgClientEvents.isCreativeTabLine(FormattedText, TextColor, Set<String>)` contains the match rule.
 
-Example built lines from the server verification (diamond sword, Fierce reforge, Sharpness I, additive and multiplicative upgrades, `showRarityLine = true`):
+Example built lines from the server verification (diamond sword, Fierce reforge, Sharpness I, additive and multiplicative upgrades, default settings):
 
 ```text
 ✦ Fierce
-❁ Damage: 149
-❁ Strength: 68
-☣ Crit Chance: 12%
-☠ Crit Damage: 50%
-LEGENDARY
+❁ Damage: +149
+❁ Strength: +68
+☣ Crit Chance: +12%
+☠ Crit Damage: +50%
+This item can be reforged!
+
+LEGENDARY SWORD
 ```
 
-Full tooltip in the server test:
+Terminator bow example (`minecraft:bow` from the example configuration), `buildLines`:
+
+```text
+❁ Damage: +310
+❁ Strength: +50
+☠ Crit Damage: +250%
+⚔ Attack Speed: +40%
+Shot Cooldown: 0.5s
+Shoots 3 arrows at once.
+Can damage endermen.
+Divides your Crit Chance by 4!
+Shortbow: Instantly shoots!
+☠ Requires Enderman Slayer 7.
+Ability: Salvation LEFT CLICK
+Can be cast after landing 3 hits.
+Shoot a beam, penetrating up to 5 enemies.
+The beam always crits.
+Soulflow Cost: 1⸎
+Cooldown: 0.25s
+This item can be reforged!
+
+LEGENDARY BOW
+```
+
+Full sword tooltip in the server test:
 
 ```text
 Diamond Sword
 ✦ Fierce
-❁ Damage: 149
-❁ Strength: 68
-☣ Crit Chance: 12%
-☠ Crit Damage: 50%
+❁ Damage: +149
+❁ Strength: +68
+☣ Crit Chance: +12%
+☠ Crit Damage: +50%
 Sharpness I
-LEGENDARY
+This item can be reforged!
+
+LEGENDARY SWORD
 ```
 
 ## Combat integration
@@ -132,10 +174,13 @@ All classes are in `<package>.rpgstats` (for example `com.example.testmod.rpgsta
 | `RpgReforges.getReforgeId(ItemStack)` / `getReforgeName(ItemStack)` | `String` | Active reforge ID or display name; empty when none. |
 | `RpgReforges.addUpgrade(ItemStack, String statId, double amount, boolean multiplicative)` | `boolean` | Adds an upgrade modifier to the stack. |
 | `RpgReforges.clearUpgrades(ItemStack)` | `boolean` | Removes all upgrades from the stack. |
-| `RpgTooltips.buildLines(ItemStack)` | `List<Component>` | Tooltip lines of an item stack (top lines and rarity line). |
-| `RpgTooltips.buildTopLines(ItemStack)` / `buildRarityLine(ItemStack)` | `List<Component>` / `Component` | Reforge and stat lines / rarity line (or `null`). |
-| `RpgStatsData.STATS`, `STAT_ORDER`, `ITEMS`, `REFORGES`, `RARITIES`, `CATEGORIES`, `ENCHANTMENT_BONUSES` | maps/lists | Generated configuration data. |
-| `RpgStatFormat.buildStatLine(RpgStatsData.RpgStat, double)` | `String` | Formats a stat line, e.g. `❁ Damage: 129`. |
+| `RpgTooltips.buildLines(ItemStack)` | `List<Component>` | All added tooltip lines: top lines (reforge, stats, lore, ability) and footer lines (reforgeable, spacer, rarity and type). |
+| `RpgTooltips.buildTopLines(ItemStack)` / `buildFooterLines(ItemStack)` | `List<Component>` | Top lines / footer lines of an item stack. |
+| `RpgTooltips.buildRarityLine(ItemStack)` | `Component` | Rarity and type line (for example `LEGENDARY BOW`) or `null` when disabled. |
+| `RpgTooltips.parseMarkup(String text, int baseColor)` | `Component` | Parses a lore line with colour tags (`{gold}`, `{red}`, `{#rrggbb}`, `{bold}`, `{reset}`, ...). |
+| `RpgStatsData.STATS`, `STAT_ORDER`, `ITEMS`, `REFORGES`, `RARITIES`, `CATEGORIES`, `ENCHANTMENT_BONUSES` | maps/lists | Generated configuration data. `ITEMS` entries include `lore`, `abilityName`, `abilityActivation`, `abilityDescription`, `abilityCostLabel`, `abilityCostValue`, `abilityCooldown` and `reforgeable`. |
+| `RpgStatFormat.buildStatLine(RpgStatsData.RpgStat, double)` | `String` | Formats a stat line, e.g. `❁ Damage: +129`. |
+| `RpgStatFormat.formatSignedValue(RpgStatsData.RpgStat, double)` | `String` | Signed value text for tooltips: `+310`, `+250%`, `+0`, `-25`. |
 
 Example custom procedure Java code (or a custom mod class):
 

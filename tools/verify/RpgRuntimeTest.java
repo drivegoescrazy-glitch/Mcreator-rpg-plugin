@@ -2,6 +2,8 @@ package com.example.testmod.probe;
 
 import com.example.testmod.rpgstats.RpgClientEvents;
 import com.example.testmod.rpgstats.RpgReforges;
+import com.example.testmod.rpgstats.RpgStatFormat;
+import com.example.testmod.rpgstats.RpgStatsData;
 import com.example.testmod.rpgstats.RpgStatsEngine;
 import com.example.testmod.rpgstats.RpgStatsEvents;
 import com.example.testmod.rpgstats.RpgStatsRegistry;
@@ -68,6 +70,13 @@ public final class RpgRuntimeTest {
 
 	private static void eqf(double actual, double expected, String message) {
 		check(Math.abs(actual - expected) < 0.01, message + " expected=" + expected + " actual=" + actual);
+	}
+
+	private static int childColor(Component line, int index) {
+		if (line.getSiblings().size() <= index)
+			return -1;
+		TextColor color = line.getSiblings().get(index).getStyle().getColor();
+		return color == null ? -1 : color.getValue();
 	}
 
 	@SubscribeEvent
@@ -141,27 +150,44 @@ public final class RpgRuntimeTest {
 		check(custom.getCompound("rpgstats_upgrades").getCompound("multiplicative").getDouble("damage") == 10.0,
 				"multiplicative upgrade stored on stack");
 
-		// 5) tooltip lines order, text, colours
+		// 5) tooltip lines order, text, colours (Hypixel SkyBlock style)
 		List<Component> lines = RpgTooltips.buildLines(sword);
 		List<String> texts = new ArrayList<>();
 		for (Component component : lines)
 			texts.add(component.getString());
-		check(lines.size() == 6, "6 tooltip lines (reforge, 4 stats, rarity): " + texts);
+		check(lines.size() == 8, "8 tooltip lines (reforge, 4 stats, reforgeable, spacer, rarity): " + texts);
 		check(texts.get(0).equals("\u2726 Fierce"), "reforge line first: " + texts.get(0));
 		check(Boolean.TRUE.equals(lines.get(0).getStyle().isBold()), "reforge line bold");
-		check(texts.get(1).equals("\u2741 Damage: 149"), "damage line rounded: " + texts.get(1));
-		check(texts.get(2).equals("\u2741 Strength: 68"), "strength line: " + texts.get(2));
-		check(texts.get(3).equals("\u2623 Crit Chance: 12%"), "crit chance percent line: " + texts.get(3));
-		check(texts.get(4).equals("\u2620 Crit Damage: 50%"), "crit damage percent line: " + texts.get(4));
-		check(texts.get(5).equals("LEGENDARY"), "rarity line last: " + texts.get(5));
-		check(Boolean.TRUE.equals(lines.get(5).getStyle().isBold()), "rarity line bold");
-		check(lines.get(5).getStyle().getColor() != null && lines.get(5).getStyle().getColor().getValue() == 0xFFAA00,
+		check(texts.get(1).equals("\u2741 Damage: +149"), "damage line signed and rounded: " + texts.get(1));
+		check(texts.get(2).equals("\u2741 Strength: +68"), "strength line signed: " + texts.get(2));
+		check(texts.get(3).equals("\u2623 Crit Chance: +12%"), "crit chance percent line: " + texts.get(3));
+		check(texts.get(4).equals("\u2620 Crit Damage: +50%"), "crit damage percent line: " + texts.get(4));
+		check(texts.get(5).equals("This item can be reforged!"), "reforgeable line after the stats: " + texts.get(5));
+		check(lines.get(5).getStyle().getColor() != null && lines.get(5).getStyle().getColor().getValue() == 0x555555,
+				"reforgeable line colour #555555");
+		check(!Boolean.TRUE.equals(lines.get(5).getStyle().isBold()), "reforgeable line not bold");
+		check(texts.get(6).isEmpty(), "blank spacer before the rarity line");
+		check(texts.get(7).equals("LEGENDARY SWORD"), "rarity and type line last: " + texts.get(7));
+		check(Boolean.TRUE.equals(lines.get(7).getStyle().isBold()), "rarity line bold");
+		check(lines.get(7).getStyle().getColor() != null && lines.get(7).getStyle().getColor().getValue() == 0xFFAA00,
 				"rarity line colour #FFAA00");
-		check(lines.get(1).getStyle().getColor() != null && lines.get(1).getStyle().getColor().getValue() == 0xFF5555,
-				"damage line colour #FF5555");
-		check(lines.get(3).getStyle().getColor() != null && lines.get(3).getStyle().getColor().getValue() == 0x5555FF,
-				"crit chance line colour #5555FF");
+		check(lines.get(1).getStyle().getColor() != null && lines.get(1).getStyle().getColor().getValue() == 0xAAAAAA,
+				"stat line base colour gray #AAAAAA");
+		check(lines.get(1).getSiblings().size() == 3, "stat line has symbol, label and value parts");
+		check(childColor(lines.get(1), 0) == 0xFF5555 && childColor(lines.get(1), 2) == 0xFF5555,
+				"damage symbol and value colour #FF5555");
+		check(childColor(lines.get(1), 0) == 0xFF5555 && lines.get(1).getSiblings().get(0).getString().equals("\u2741 "),
+				"damage symbol first");
+		check(lines.get(1).getSiblings().get(1).getString().equals("Damage: "), "stat label between symbol and value");
+		check(lines.get(1).getSiblings().get(2).getString().equals("+149"), "stat value last");
+		check(childColor(lines.get(3), 0) == 0x5555FF, "crit chance symbol colour #5555FF");
 		check(Boolean.FALSE.equals(lines.get(1).getStyle().isItalic()), "stat lines not italic");
+
+		// 5a) stat formatting helpers
+		RpgStatsData.RpgStat damageStat = RpgStatsData.STATS.get("damage");
+		check(RpgStatFormat.formatSignedValue(damageStat, -25.0).equals("-25"), "negative stat value keeps the minus sign");
+		check(RpgStatFormat.formatSignedValue(damageStat, 0.0).equals("+0"), "zero stat value gets a plus sign");
+		check(RpgStatFormat.buildStatLine(damageStat, 310.0).equals("\u2741 Damage: +310"), "stat line text helper");
 
 		// 5b) full item tooltip through the ItemTooltipEvent: stats at the top, vanilla attribute lines hidden,
 		// rarity at the bottom
@@ -171,15 +197,20 @@ public final class RpgRuntimeTest {
 		List<String> tooltipTexts = new ArrayList<>();
 		for (Component component : tooltip)
 			tooltipTexts.add(component.getString());
-		check(tooltipTexts.size() == 8, "full tooltip has 8 lines: " + tooltipTexts);
+		check(tooltipTexts.size() == 10, "full tooltip has 10 lines: " + tooltipTexts);
 		check(tooltipTexts.get(0).equals("Diamond Sword"), "item name first: " + tooltipTexts.get(0));
+		check(tooltip.get(0).getStyle().getColor() != null && tooltip.get(0).getStyle().getColor().getValue() == 0xFFAA00,
+				"item name coloured with the rarity colour #FFAA00");
+		check(Boolean.FALSE.equals(tooltip.get(0).getStyle().isItalic()), "item name not italic");
 		check(tooltipTexts.get(1).equals("\u2726 Fierce"), "reforge line below the item name: " + tooltipTexts.get(1));
-		check(tooltipTexts.get(2).equals("\u2741 Damage: 149"), "stats at the top: " + tooltipTexts.get(2));
-		check(tooltipTexts.get(3).equals("\u2741 Strength: 68"), "strength line below the name: " + tooltipTexts.get(3));
-		check(tooltipTexts.get(4).equals("\u2623 Crit Chance: 12%"), "crit chance line at the top: " + tooltipTexts.get(4));
-		check(tooltipTexts.get(5).equals("\u2620 Crit Damage: 50%"), "crit damage line at the top: " + tooltipTexts.get(5));
+		check(tooltipTexts.get(2).equals("\u2741 Damage: +149"), "stats at the top: " + tooltipTexts.get(2));
+		check(tooltipTexts.get(3).equals("\u2741 Strength: +68"), "strength line below the name: " + tooltipTexts.get(3));
+		check(tooltipTexts.get(4).equals("\u2623 Crit Chance: +12%"), "crit chance line at the top: " + tooltipTexts.get(4));
+		check(tooltipTexts.get(5).equals("\u2620 Crit Damage: +50%"), "crit damage line at the top: " + tooltipTexts.get(5));
 		check(tooltipTexts.get(6).equals("Sharpness I"), "enchantment line kept between stats and rarity: " + tooltipTexts.get(6));
-		check(tooltipTexts.get(7).equals("LEGENDARY"), "rarity line at the bottom: " + tooltipTexts.get(7));
+		check(tooltipTexts.get(7).equals("This item can be reforged!"), "reforgeable line before the spacer: " + tooltipTexts.get(7));
+		check(tooltipTexts.get(8).isEmpty(), "blank spacer before the rarity line");
+		check(tooltipTexts.get(9).equals("LEGENDARY SWORD"), "rarity and type line at the bottom: " + tooltipTexts.get(9));
 		boolean hasAttributeLine = false;
 		for (String text : tooltipTexts) {
 			if (text.contains("When in Main Hand") || text.contains("When in Off Hand")
@@ -218,6 +249,97 @@ public final class RpgRuntimeTest {
 				"RPG reforge line kept");
 		check(!RpgClientEvents.isCreativeTabLine(RpgTooltips.buildRarityLine(sword), blue, tabNames),
 				"RPG rarity line kept");
+
+		// 5d) Terminator bow: lore lines, ability block, bottom lines and full tooltip
+		ItemStack bow = new ItemStack(Items.BOW);
+		List<Component> bowLines = RpgTooltips.buildLines(bow);
+		List<String> bowTexts = new ArrayList<>();
+		for (Component component : bowLines)
+			bowTexts.add(component.getString());
+		List<String> expectedBow = List.of(
+				"\u2741 Damage: +310",
+				"\u2741 Strength: +50",
+				"\u2620 Crit Damage: +250%",
+				"\u2694 Attack Speed: +40%",
+				"Shot Cooldown: 0.5s",
+				"Shoots 3 arrows at once.",
+				"Can damage endermen.",
+				"Divides your Crit Chance by 4!",
+				"Shortbow: Instantly shoots!",
+				"\u2620 Requires Enderman Slayer 7.",
+				"Ability: Salvation LEFT CLICK",
+				"Can be cast after landing 3 hits.",
+				"Shoot a beam, penetrating up to 5 enemies.",
+				"The beam always crits.",
+				"Soulflow Cost: 1\u2e0e",
+				"Cooldown: 0.25s",
+				"This item can be reforged!",
+				"",
+				"LEGENDARY BOW");
+		check(bowTexts.equals(expectedBow), "Terminator bow lines match the SkyBlock style tooltip: " + bowTexts);
+		check(childColor(bowLines.get(4), 0) == 0x555555 && childColor(bowLines.get(4), 1) == 0x55FF55,
+				"lore colours: dark gray label, green value (Shot Cooldown: 0.5s)");
+		check(childColor(bowLines.get(5), 0) == 0xAAAAAA && childColor(bowLines.get(5), 1) == 0x55FFFF
+					&& childColor(bowLines.get(5), 2) == 0xAAAAAA, "lore colours: gray text with aqua number");
+		check(childColor(bowLines.get(7), 0) == 0xFF5555, "lore colour: red warning line");
+		check(childColor(bowLines.get(8), 0) == 0xFFAA00, "lore colour: gold Shortbow line");
+		check(childColor(bowLines.get(9), 0) == 0xFF5555, "lore colour: red Slayer requirement line");
+		check(bowLines.get(10).getStyle().getColor() != null && bowLines.get(10).getStyle().getColor().getValue() == 0xFFAA00,
+				"ability header gold #FFAA00");
+		check(bowLines.get(10).getSiblings().size() == 1 && childColor(bowLines.get(10), 0) == 0xFFFF55
+					&& Boolean.TRUE.equals(bowLines.get(10).getSiblings().get(0).getStyle().isBold()),
+				"ability activation bold yellow #FFFF55");
+		check(childColor(bowLines.get(11), 1) == 0xFFAA00, "ability description colour markup: gold number");
+		check(bowLines.get(14).getStyle().getColor() != null && bowLines.get(14).getStyle().getColor().getValue() == 0x555555
+					&& childColor(bowLines.get(14), 0) == 0x00AAAA, "cost line: dark gray label and dark aqua value");
+		check(bowLines.get(15).getStyle().getColor() != null && bowLines.get(15).getStyle().getColor().getValue() == 0x555555
+					&& childColor(bowLines.get(15), 0) == 0x55FF55, "cooldown line: dark gray label and green value");
+		check(bowLines.get(18).getStyle().getColor() != null && bowLines.get(18).getStyle().getColor().getValue() == 0xFFAA00
+					&& Boolean.TRUE.equals(bowLines.get(18).getStyle().isBold()), "bow rarity line bold gold");
+
+		List<Component> bowTooltip = bow.getTooltipLines(Item.TooltipContext.of(level), tooltipPlayer,
+				TooltipFlag.NORMAL);
+		List<String> bowTooltipTexts = new ArrayList<>();
+		for (Component component : bowTooltip)
+			bowTooltipTexts.add(component.getString());
+		check(bowTooltipTexts.size() == 20, "bow full tooltip has 20 lines: " + bowTooltipTexts);
+		check(bowTooltipTexts.get(0).equals("Bow"), "bow item name first: " + bowTooltipTexts.get(0));
+		check(bowTooltip.get(0).getStyle().getColor() != null && bowTooltip.get(0).getStyle().getColor().getValue() == 0xFFAA00,
+				"bow item name coloured with the rarity colour #FFAA00");
+		check(bowTooltipTexts.get(1).equals("\u2741 Damage: +310"), "bow stat line below the name");
+		check(bowTooltipTexts.get(11).equals("Ability: Salvation LEFT CLICK"), "bow ability header in full tooltip");
+		check(bowTooltipTexts.get(16).equals("Cooldown: 0.25s"), "bow cooldown line in full tooltip");
+		check(bowTooltipTexts.get(17).equals("This item can be reforged!"), "bow reforgeable line before the spacer");
+		check(bowTooltipTexts.get(18).isEmpty(), "bow blank spacer before the rarity line");
+		check(bowTooltipTexts.get(19).equals("LEGENDARY BOW"), "bow rarity and type line at the bottom");
+		boolean bowHasAttributeLine = false;
+		for (String text : bowTooltipTexts)
+			if (text.contains("When in Main Hand") || text.contains("When in Off Hand"))
+				bowHasAttributeLine = true;
+		check(!bowHasAttributeLine, "bow vanilla attribute lines hidden: " + bowTooltipTexts);
+
+		// 5e) item with reforgeable = false hides the reforgeable line and the spacer
+		ItemStack star = new ItemStack(Items.NETHER_STAR);
+		List<Component> starLines = RpgTooltips.buildLines(star);
+		List<String> starTexts = new ArrayList<>();
+		for (Component component : starLines)
+			starTexts.add(component.getString());
+		check(starTexts.equals(List.of("\u2741 Strength: +5", "SPECIAL ACCESSORY")),
+				"non-reforgeable item hides the reforgeable line and spacer: " + starTexts);
+
+		// 5f) lore colour markup parser
+		Component unknownTag = RpgTooltips.parseMarkup("A {nope} B", RpgTooltips.GRAY);
+		check(unknownTag.getString().equals("A {nope} B"), "unknown markup tag kept as plain text: " + unknownTag.getString());
+		Component markupStyles = RpgTooltips.parseMarkup("{red}X{bold}Y{reset}Z", RpgTooltips.GRAY);
+		check(markupStyles.getString().equals("XYZ"), "markup tags removed from the text");
+		check(markupStyles.getSiblings().size() == 3, "markup produces three styled segments");
+		check(childColor(markupStyles, 0) == 0xFF5555, "markup red segment colour");
+		check(Boolean.TRUE.equals(markupStyles.getSiblings().get(1).getStyle().isBold()), "markup bold segment");
+		check(childColor(markupStyles, 2) == 0xAAAAAA
+					&& !Boolean.TRUE.equals(markupStyles.getSiblings().get(2).getStyle().isBold()),
+				"markup reset restores the base colour and removes bold");
+		check(childColor(RpgTooltips.parseMarkup("{#12ab34}hex", RpgTooltips.GRAY), 0) == 0x12AB34,
+				"markup hex colour #12AB34");
 
 		// 6) clear upgrades
 		check(RpgReforges.clearUpgrades(sword), "clear upgrades");

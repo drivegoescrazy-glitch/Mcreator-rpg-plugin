@@ -15,7 +15,8 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Add/edit dialog for an item definition with base statistics, category, rarity and default reforge.
+ * Add/edit dialog for an item definition with base statistics, category, rarity, default reforge and the optional
+ * Hypixel SkyBlock style tooltip extras (lore lines, ability block and the reforgeable flag).
  */
 final class ItemDialog extends JDialog {
 
@@ -26,6 +27,14 @@ final class ItemDialog extends JDialog {
 	private final JComboBox<String> reforgeCombo = new JComboBox<>();
 	private final List<String> reforgeIds = new ArrayList<>();
 	private final BonusTablePanel statsPanel;
+	private final JCheckBox reforgeableBox = new JCheckBox("Reforgeable (show 'This item can be reforged!')");
+	private final JTextArea loreArea = new JTextArea(4, 40);
+	private final JTextField abilityNameField = new JTextField();
+	private final JTextField abilityActivationField = new JTextField();
+	private final JTextArea abilityDescriptionArea = new JTextArea(3, 40);
+	private final JTextField abilityCostLabelField = new JTextField();
+	private final JTextField abilityCostValueField = new JTextField();
+	private final JTextField abilityCooldownField = new JTextField();
 
 	private boolean accepted = false;
 	private String resultItemId;
@@ -72,6 +81,30 @@ final class ItemDialog extends JDialog {
 		Ui.addFormComponent(form, row++, Ui.hint(
 				"Base values never change. Reforges, upgrades and enchantments are added on top at runtime."));
 
+		Ui.addFormComponent(form, row++, Ui.sectionLabel("Tooltip extras (Hypixel SkyBlock style)"));
+		reforgeableBox.setOpaque(false);
+		reforgeableBox.setForeground(Ui.foreground());
+		reforgeableBox.setSelected(true);
+		Ui.addFormComponent(form, row++, reforgeableBox);
+		Ui.addFormRow(form, row++, "Lore lines", Ui.scroll(styleArea(loreArea)));
+		Ui.addFormComponent(form, row++, Ui.hint(
+				"<html>One tooltip line per line, shown after the statistics. Colour tags: {gold}, {gray}, {red}, "
+						+ "{green}, {aqua}, {dark_aqua}, {yellow}, {dark_gray}, {bold}.<br>Example: "
+						+ "{dark_gray}Shot Cooldown: {green}0.5s</html>"));
+		Ui.addFormRow(form, row++, "Ability name", abilityNameField);
+		Ui.addFormComponent(form, row++, Ui.hint(
+				"Shown as 'Ability: <name>'. Leave empty when the item has no ability block."));
+		Ui.addFormRow(form, row++, "Ability activation", abilityActivationField);
+		Ui.addFormComponent(form, row++, Ui.hint(
+				"Shown in bold yellow after the ability name, for example LEFT CLICK or RIGHT CLICK."));
+		Ui.addFormRow(form, row++, "Ability description", Ui.scroll(styleArea(abilityDescriptionArea)));
+		Ui.addFormComponent(form, row++, Ui.hint("One gray description line per line. The same colour tags work here."));
+		Ui.addFormRow(form, row++, "Ability cost label", abilityCostLabelField);
+		Ui.addFormRow(form, row++, "Ability cost value", abilityCostValueField);
+		Ui.addFormComponent(form, row++, Ui.hint("Example: label 'Soulflow Cost' and value '1⸎'. Leave empty for no cost line."));
+		Ui.addFormRow(form, row++, "Ability cooldown", abilityCooldownField);
+		Ui.addFormComponent(form, row++, Ui.hint("Example: 0.25s. Leave empty for no cooldown line."));
+
 		itemPicker.setItemId(initialItemId == null ? "" : initialItemId);
 		if (initial != null) {
 			if (initial.category != null && config.categories.contains(initial.category))
@@ -87,6 +120,15 @@ final class ItemDialog extends JDialog {
 					bonuses.add(new StatBonus(entry.getKey(), entry.getValue(), "ADDITIVE"));
 			}
 			statsPanel.setBonuses(bonuses);
+			reforgeableBox.setSelected(initial.reforgeable);
+			loreArea.setText(String.join("\n", initial.lore == null ? List.of() : initial.lore));
+			abilityNameField.setText(initial.abilityName == null ? "" : initial.abilityName);
+			abilityActivationField.setText(initial.abilityActivation == null ? "" : initial.abilityActivation);
+			abilityDescriptionArea.setText(String.join("\n",
+					initial.abilityDescription == null ? List.of() : initial.abilityDescription));
+			abilityCostLabelField.setText(initial.abilityCostLabel == null ? "" : initial.abilityCostLabel);
+			abilityCostValueField.setText(initial.abilityCostValue == null ? "" : initial.abilityCostValue);
+			abilityCooldownField.setText(initial.abilityCooldown == null ? "" : initial.abilityCooldown);
 		} else if (presetStat != null && statIds.contains(presetStat)) {
 			List<StatBonus> bonuses = new ArrayList<>();
 			bonuses.add(new StatBonus(presetStat, 0, "ADDITIVE"));
@@ -102,17 +144,44 @@ final class ItemDialog extends JDialog {
 		buttons.add(cancel);
 		buttons.add(ok);
 
+		JScrollPane formScroll = new JScrollPane(form);
+		formScroll.setBorder(BorderFactory.createEmptyBorder());
+		formScroll.getViewport().setOpaque(false);
+		formScroll.setOpaque(false);
+		formScroll.setPreferredSize(new Dimension(620, 560));
+		formScroll.getVerticalScrollBar().setUnitIncrement(16);
+
 		JPanel content = Ui.panel(new BorderLayout(0, 8));
 		content.setBorder(Ui.pad(12, 12, 12, 12));
-		content.add(form, BorderLayout.CENTER);
+		content.add(formScroll, BorderLayout.CENTER);
 		content.add(buttons, BorderLayout.SOUTH);
 		setContentPane(content);
 		getRootPane().setDefaultButton(ok);
 		pack();
 		setLocationRelativeTo(owner);
-		setMinimumSize(new Dimension(560, getHeight()));
+		setMinimumSize(new Dimension(600, Math.min(getHeight(), 560)));
 	}
 
+	private static JTextArea styleArea(JTextArea area) {
+		area.setLineWrap(true);
+		area.setWrapStyleWord(true);
+		area.setBackground(Ui.altBackground());
+		area.setForeground(Ui.foreground());
+		area.setCaretColor(Ui.foreground());
+		area.setBorder(Ui.pad(4, 4, 4, 4));
+		area.setFont(new JTextField().getFont());
+		return area;
+	}
+
+	private static List<String> linesOf(JTextArea area) {
+		List<String> lines = new ArrayList<>();
+		for (String line : area.getText().split("\\r?\\n")) {
+			String value = line.trim();
+			if (!value.isEmpty())
+				lines.add(value);
+		}
+		return lines;
+	}
 	private void onOk() {
 		List<String> problems = new ArrayList<>();
 		String itemId = RpgConfigValidator.normalizeResourceLocation(itemPicker.getItemId());
@@ -140,6 +209,14 @@ final class ItemDialog extends JDialog {
 		int reforgeIndex = reforgeCombo.getSelectedIndex();
 		String reforgeId = reforgeIndex >= 0 && reforgeIndex < reforgeIds.size() ? reforgeIds.get(reforgeIndex) : "";
 		definition.defaultReforge = reforgeId.isEmpty() ? null : reforgeId;
+		definition.reforgeable = reforgeableBox.isSelected();
+		definition.lore = linesOf(loreArea);
+		definition.abilityName = abilityNameField.getText().trim();
+		definition.abilityActivation = abilityActivationField.getText().trim();
+		definition.abilityDescription = linesOf(abilityDescriptionArea);
+		definition.abilityCostLabel = abilityCostLabelField.getText().trim();
+		definition.abilityCostValue = abilityCostValueField.getText().trim();
+		definition.abilityCooldown = abilityCooldownField.getText().trim();
 
 		resultItemId = itemId;
 		resultDefinition = definition;

@@ -133,6 +133,13 @@ public final class RpgConfigValidator {
 			definition.defaultReforge = definition.defaultReforge == null || definition.defaultReforge.trim().isEmpty() ?
 					null :
 					lower(definition.defaultReforge);
+			definition.lore = normalizeLines(definition.lore, 20, 200);
+			definition.abilityName = cap(trim(definition.abilityName), 64);
+			definition.abilityActivation = cap(trim(definition.abilityActivation), 32);
+			definition.abilityDescription = normalizeLines(definition.abilityDescription, 20, 200);
+			definition.abilityCostLabel = cap(trim(definition.abilityCostLabel), 48);
+			definition.abilityCostValue = cap(trim(definition.abilityCostValue), 48);
+			definition.abilityCooldown = cap(trim(definition.abilityCooldown), 32);
 			normalizedItems.put(itemId, definition);
 		}
 		config.items = normalizedItems;
@@ -193,6 +200,27 @@ public final class RpgConfigValidator {
 		}
 
 		return warnings;
+	}
+
+	private static List<String> normalizeLines(List<String> lines, int maxLines, int maxLength) {
+		List<String> normalized = new ArrayList<>();
+		if (lines == null)
+			return normalized;
+		for (String line : lines) {
+			String value = cap(trim(line), maxLength);
+			if (value.isEmpty())
+				continue;
+			normalized.add(value);
+			if (normalized.size() >= maxLines)
+				break;
+		}
+		return normalized;
+	}
+
+	private static String cap(String value, int maxLength) {
+		if (value == null)
+			return "";
+		return value.length() > maxLength ? value.substring(0, maxLength) : value;
 	}
 
 	private static List<StatBonus> normalizeBonuses(List<StatBonus> bonuses) {

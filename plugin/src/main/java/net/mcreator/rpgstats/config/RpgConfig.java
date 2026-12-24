@@ -34,8 +34,10 @@ public class RpgConfig {
 		public boolean showZeroStats = false;
 		/** Show the active reforge as the first added tooltip line. */
 		public boolean showReforgeLine = true;
-		/** Show the rarity name as the last added tooltip line. */
-		public boolean showRarityLine = false;
+		/** Show the rarity line with the item type (for example {@code LEGENDARY BOW}) as the last tooltip line. */
+		public boolean showRarityLine = true;
+		/** Show {@code This item can be reforged!} above the rarity line for reforgeable items. */
+		public boolean showReforgeableLine = true;
 	}
 
 	public static class CombatSettings {
@@ -100,6 +102,22 @@ public class RpgConfig {
 		public Map<String, Double> stats = new LinkedHashMap<>();
 		/** Reforge applied automatically while the item has no explicit reforge. May be null. */
 		public String defaultReforge;
+		/** Extra tooltip lines shown after the statistics (effects, cooldown lines, requirements and similar). */
+		public List<String> lore = new ArrayList<>();
+		/** Ability name shown as {@code Ability: <name>} in the tooltip. Empty means no ability block. */
+		public String abilityName = "";
+		/** Ability activation key shown in bold yellow after the ability name, for example {@code LEFT CLICK}. */
+		public String abilityActivation = "";
+		/** Gray description lines of the ability block. */
+		public List<String> abilityDescription = new ArrayList<>();
+		/** Label of the ability cost line, for example {@code Soulflow Cost}. */
+		public String abilityCostLabel = "";
+		/** Value of the ability cost line, for example {@code 1⸎}. */
+		public String abilityCostValue = "";
+		/** Cooldown of the ability, for example {@code 0.25s}. Empty means no cooldown line. */
+		public String abilityCooldown = "";
+		/** Show {@code This item can be reforged!} when the tooltip setting is enabled. */
+		public boolean reforgeable = true;
 
 		public ItemDefinition copy() {
 			ItemDefinition copy = new ItemDefinition();
@@ -107,6 +125,14 @@ public class RpgConfig {
 			copy.rarity = rarity;
 			copy.stats = new LinkedHashMap<>(stats);
 			copy.defaultReforge = defaultReforge;
+			copy.lore = lore == null ? new ArrayList<>() : new ArrayList<>(lore);
+			copy.abilityName = abilityName;
+			copy.abilityActivation = abilityActivation;
+			copy.abilityDescription = abilityDescription == null ? new ArrayList<>() : new ArrayList<>(abilityDescription);
+			copy.abilityCostLabel = abilityCostLabel;
+			copy.abilityCostValue = abilityCostValue;
+			copy.abilityCooldown = abilityCooldown;
+			copy.reforgeable = reforgeable;
 			return copy;
 		}
 	}

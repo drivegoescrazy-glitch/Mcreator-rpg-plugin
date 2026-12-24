@@ -3,7 +3,8 @@
   "tooltips": {
     "showZeroStats": false,
     "showReforgeLine": true,
-    "showRarityLine": false
+    "showRarityLine": true,
+    "showReforgeableLine": true
   },
   "combat": {
     "enabled": true,
@@ -113,6 +114,16 @@
       "description": "Bonus damage in percent on critical hits (used by combat integration)."
     },
     {
+      "id": "attack_speed",
+      "name": "Attack Speed",
+      "symbol": "⚔",
+      "color": "#FFFF55",
+      "percent": true,
+      "decimals": 0,
+      "order": 45,
+      "description": "Bonus attack speed in percent. Available to procedures and custom abilities."
+    },
+    {
       "id": "defense",
       "name": "Defense",
       "symbol": "❈",
@@ -190,6 +201,43 @@
         "crit_damage": 10.0,
         "intelligence": 15.0
       }
+    },
+    "minecraft:bow": {
+      "category": "BOW",
+      "rarity": "LEGENDARY",
+      "stats": {
+        "damage": 310.0,
+        "strength": 50.0,
+        "crit_damage": 250.0,
+        "attack_speed": 40.0
+      },
+      "lore": [
+        "{dark_gray}Shot Cooldown: {green}0.5s",
+        "{gray}Shoots {aqua}3{gray} arrows at once.",
+        "{gray}Can damage endermen.",
+        "{red}Divides your Crit Chance by 4!",
+        "{gold}Shortbow: Instantly shoots!",
+        "{red}☠ Requires Enderman Slayer 7."
+      ],
+      "abilityName": "Salvation",
+      "abilityActivation": "LEFT CLICK",
+      "abilityDescription": [
+        "Can be cast after landing {gold}3{gray} hits.",
+        "Shoot a beam, penetrating up to {yellow}5{gray} enemies.",
+        "The beam always crits."
+      ],
+      "abilityCostLabel": "Soulflow Cost",
+      "abilityCostValue": "1⸎",
+      "abilityCooldown": "0.25s",
+      "reforgeable": true
+    },
+    "minecraft:nether_star": {
+      "category": "ACCESSORY",
+      "rarity": "SPECIAL",
+      "stats": {
+        "strength": 5.0
+      },
+      "reforgeable": false
     }
   },
   "reforges": [
